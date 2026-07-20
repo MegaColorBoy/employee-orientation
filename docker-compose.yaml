@@ -1,0 +1,100 @@
+services:
+    nginx:
+        image: nginx:1.27-alpine
+        restart: unless-stopped
+        ports:
+            - "8080:80"
+        volumes:
+            - ./:/var/www/html:ro,z
+            - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro,z
+        depends_on:
+            - app
+
+    app:
+        build:
+            context: .
+            dockerfile: docker/php/Dockerfile
+            args:
+                WWWUSER: ${WWWUSER:-1000}
+                WWWGROUP: ${WWWGROUP:-1000}
+        command: sh -c "mkdir -p storage/framework/cache storage/framework/sessions storage/framework/testing storage/framework/views storage/logs bootstrap/cache && php-fpm -F"
+        working_dir: /var/www/html
+        volumes:
+            - ./:/var/www/html:z
+        depends_on:
+            mysql:
+                condition: service_healthy
+
+    queue:
+        build:
+            context: .
+            dockerfile: docker/php/Dockerfile
+            args:
+                WWWUSER: ${WWWUSER:-1000}
+                WWWGROUP: ${WWWGROUP:-1000}
+        restart: unless-stopped
+        command: php artisan queue:work database --queue=default --sleep=3 --tries=3 --backoff=10 --max-time=3600
+        working_dir: /var/www/html
+        volumes:
+            - ./:/var/www/html:z
+        depends_on:
+            mysql:
+                condition: service_healthy
+
+    mysql:
+        image: mysql:8.4
+        ports:
+            - "3306:3306"
+        environment:
+            MYSQL_ROOT_PASSWORD: root
+        volumes:
+            - mysql_data:/var/lib/mysql
+            - ./docker/mysql/init:/docker-entrypoint-initdb.d:z
+        healthcheck:
+            test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-proot"]
+            interval: 5s
+            timeout: 5s
+            retries: 20
+            start_period: 10s
+
+    phpmyadmin:
+        image: phpmyadmin:5-apache
+        restart: unless-stopped
+        ports:
+            - "8082:80"
+        environment:
+            PMA_HOST: mysql
+            PMA_PORT: 3306
+            UPLOAD_LIMIT: 64M
+        depends_on:
+            mysql:
+                condition: service_healthy
+
+    mailpit:
+        image: axllent/mailpit:latest
+        restart: unless-stopped
+        ports:
+            - "1025:1025"
+            - "8025:8025"
+
+    keycloak:
+        profiles: ["oidc"]
+        image: quay.io/keycloak/keycloak:26.0
+        command: start-dev --import-realm
+        ports:
+            - "8081:8080"
+        environment:
+            KC_DB: mysql
+            KC_DB_URL: jdbc:mysql://mysql/keycloak?useSSL=false&allowPublicKeyRetrieval=true
+            KC_DB_USERNAME: keycloak
+            KC_DB_PASSWORD: secret
+            KEYCLOAK_ADMIN: admin
+            KEYCLOAK_ADMIN_PASSWORD: admin
+        volumes:
+            - ./docker/keycloak/orientation-realm.json:/opt/keycloak/data/import/orientation-realm.json:z
+        depends_on:
+            mysql:
+                condition: service_healthy
+
+volumes:
+    mysql_data:
