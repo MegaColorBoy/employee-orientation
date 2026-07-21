@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
 #[Fillable(['title_en', 'title_ar', 'submission_opens_at', 'submission_closes_at', 'status', 'created_by', 'updated_by'])]
 class OrientationProgramme extends Model
@@ -31,6 +32,17 @@ class OrientationProgramme extends Model
     public function updater(): BelongsTo
     {
         return $this->belongsTo(User::class, 'updated_by');
+    }
+
+    public function isAcceptingSubmissions(?Carbon $at = null): bool
+    {
+        $at ??= now();
+        $status = $this->getAttribute('status');
+
+        return $status === ProgrammeStatus::Open
+            && $this->submission_opens_at !== null
+            && $this->submission_closes_at !== null
+            && $at->betweenIncluded($this->submission_opens_at, $this->submission_closes_at);
     }
 
     protected function casts(): array

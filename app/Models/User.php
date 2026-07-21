@@ -3,7 +3,12 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\PermissionName;
+use App\Support\LocalAuthentication;
 use Database\Factories\UserFactory;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Panel;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -26,6 +31,7 @@ use Spatie\Permission\Traits\HasRoles;
     'local_login_enabled',
     'invited_at',
     'invitation_sent_at',
+    'invitation_accepted_at',
     'last_login_at',
     'last_local_login_at',
     'last_oidc_login_at',
@@ -33,14 +39,36 @@ use Spatie\Permission\Traits\HasRoles;
     'updated_by',
 ])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable
+class User extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasRoles, Notifiable, SoftDeletes;
 
+    public function sendPasswordResetNotification($token): void
+    {
+        if (! app(LocalAuthentication::class)->userIsEligible($this)) {
+            return;
+        }
+
+        $this->notify(new ResetPassword($token));
+    }
+
+    public function canAccessPanel(Panel $panel): bool
+    {
+        return $panel->getId() === 'admin'
+            && $this->is_active
+            && ! $this->trashed()
+            && $this->can(PermissionName::AccessAdminPanel->value);
+    }
+
+    public function hasPendingInvitation(): bool
+    {
+        return $this->invited_at !== null && $this->invitation_accepted_at === null;
+    }
+
     public function department(): BelongsTo
     {
-        return $this->belongsTo(Department::class);
+        return $this->belongsTo(Department::class)->withTrashed();
     }
 
     public function submittedOrientationSessions(): HasMany
@@ -77,6 +105,7 @@ class User extends Authenticatable
             'local_login_enabled' => 'boolean',
             'invited_at' => 'datetime',
             'invitation_sent_at' => 'datetime',
+            'invitation_accepted_at' => 'datetime',
             'last_login_at' => 'datetime',
             'last_local_login_at' => 'datetime',
             'last_oidc_login_at' => 'datetime',

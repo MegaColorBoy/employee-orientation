@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نموذج برنامج التعريف بالموظفين الجدد</title>
+<style>
+  * { box-sizing: border-box; }
+  body{margin:0;background:#f2f4f8;font-family:'Segoe UI','IBM Plex Sans Arabic',Tahoma,sans-serif;color:#1c2b40}
+  a{color:#1F497D}a:hover{color:#4F81BD}
+  .page{max-width:860px;margin:0 auto;padding:32px 24px 64px}
+  .hero{background:#1F497D;color:#fff;border-radius:14px;padding:36px 40px}
+  .hero p{margin:8px 0 0;color:#c7d5ea;font-size:15px}
+  .hero h1{margin:0;font-size:26px;font-weight:700}
+  .card{background:#fff;border:1px solid #dde3ec;border-radius:14px;padding:28px 32px;margin-top:20px}
+  .card h2{margin:0 0 4px;font-size:18px;color:#1F497D}
+  .hint{margin:0 0 20px;font-size:13px;color:#6b7a90}
+  .field{display:flex;flex-direction:column;gap:6px;margin-bottom:18px}
+  .lbl{font-size:14px;font-weight:600}
+  .inp{font-family:inherit;font-size:15px;padding:10px 14px;border:1px solid #c6cfdd;border-radius:8px;background:#fbfcfe;color:#1c2b40;width:100%}
+  select.inp{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'><path d='M1 1l6 6 6-6' stroke='%236b7a90' stroke-width='2' fill='none' fill-rule='evenodd'/></svg>");background-repeat:no-repeat;background-position:left 14px center;padding-left:34px}
+  .inp:focus{outline:2px solid #4F81BD;border-color:#4F81BD}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .fx{display:flex}
+  .gap12{gap:12px}
+  .btn{font-family:inherit;font-size:15px;font-weight:600;padding:11px 26px;border-radius:8px;border:none;cursor:pointer;background:#1F497D;color:#fff}
+  .btn:hover{background:#173a66}
+  .ghost{background:#fff;color:#1F497D;border:1px solid #1F497D}
+  .ghost:hover{background:#eef3fa}
+  .tbl{width:100%;border-collapse:collapse;font-size:14px}
+  .tbl th{background:#1F497D;color:#fff;font-weight:600;padding:10px 12px;text-align:right}
+  .tbl td{border-bottom:1px solid #e4e9f1;padding:10px 12px;vertical-align:top}
+  .del{background:none;border:none;color:#C0504D;cursor:pointer;font-family:inherit;font-size:13px;padding:0}
+  .empty{text-align:center;color:#8593a7;padding:28px 0;font-size:14px}
+  .ok{background:#eaf3ea;border:1px solid #9BBB59;color:#3f5d21;border-radius:8px;padding:10px 16px;font-size:14px;margin-bottom:16px;display:none}
+  .ok.show{display:block}
+  @media print{.hero{border-radius:0}.noprint{display:none}body{background:#fff}.card{border:none;padding:0}}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="hero">
+    <h1>برنامج التعريف بالموظفين الجدد – قطاع الخدمات المركزية</h1>
+    <p>نموذج المعلومات المطلوبة — يُعبّأ من قبل مدير كل إدارة</p>
+  </div>
+
+  <div class="card noprint">
+    <h2>بيانات جلسة التعريف</h2>
+    <p class="hint">يرجى تعبئة بيانات مشاركة إدارتكم في البرنامج، ثم الضغط على «إضافة».</p>
+
+    <div id="okMsg" class="ok">تمت إضافة البيانات بنجاح.</div>
+
+    <div class="two">
+      <div class="field">
+        <label class="lbl">الإدارة</label>
+        <select id="dept" class="inp">
+          <option value="">— اختر —</option>
+          <option>إدارة التحول الرقمي</option>
+          <option>إدارة الخدمات المالية</option>
+          <option>إدارة الشؤون الإدارية</option>
+          <option>إدارة العقود والمشتريات</option>
+          <option>إدارة العلاقات الحكومية والمراسم</option>
+          <option>إدارة الفعاليات والمحتوى الإبداعي - فريق الإعلام</option>
+          <option>إدارة الفعاليات والمحتوى الإبداعي - فريق التسويق والمحتوى الإبداعي</option>
+          <option>إدارة الفعاليات والمحتوى الإبداعي - فريق الفعاليات</option>
+          <option>إدارة خدمات الموارد البشرية</option>
+          <option>إدارة خدمات الموارد البشرية - مركز التجربة المتكاملة</option>
+          <option>مكتب إدارة النتائج</option>
+          <option>مكتب الأمن السيبراني</option>
+          <option>فريق إدارة المشاريع</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="lbl">ممثل الإدارة</label>
+        <input id="rep" class="inp" placeholder="اسم مقدّم الجلسة">
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="lbl">المواضيع</label>
+      <textarea id="topics" class="inp" rows="4" placeholder="المواضيع التي سيتم تغطيتها في الجلسة (موضوع في كل سطر)"></textarea>
+    </div>
+
+    <div class="two">
+      <div class="field">
+        <label class="lbl">مدة الجلسة</label>
+        <select id="duration" class="inp">
+          <option value="">— اختر —</option>
+          <option>ساعتان</option>
+          <option>ساعتان ونصف</option>
+          <option>3 ساعات</option>
+          <option>3 ساعات ونصف</option>
+          <option>4 ساعات</option>
+          <option>يوم كامل</option>
+          <option value="أخرى">أخرى (حدّد)</option>
+        </select>
+        <input id="customDuration" class="inp" placeholder="حدّد المدة" style="display:none;margin-top:6px">
+      </div>
+      <div class="field">
+        <label class="lbl">آلية التقديم</label>
+        <select id="method" class="inp">
+          <option value="">— اختر —</option>
+          <option>حضوري</option>
+          <option>عرض تقديمي</option>
+          <option>جولة ميدانية</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="fx gap12">
+      <button class="btn" id="addBtn">إضافة</button>
+      <button class="btn ghost" id="clearBtn">مسح الحقول</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>الجلسات المضافة</h2>
+    <p class="hint">قائمة الجلسات التي تمت إضافتها.</p>
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th>الإدارة</th>
+          <th>الممثل</th>
+          <th>المواضيع</th>
+          <th>المدة</th>
+          <th>الآلية</th>
+          <th class="noprint"></th>
+        </tr>
+      </thead>
+      <tbody id="rowsBody"></tbody>
+    </table>
+    <div id="emptyMsg" class="empty">لا توجد جلسات مضافة بعد.</div>
+    <div class="fx gap12 noprint" style="margin-top:16px">
+      <button class="btn ghost" id="printBtn">طباعة</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const deptEl = $('dept'), repEl = $('rep'), topicsEl = $('topics');
+  const durationEl = $('duration'), customDurationEl = $('customDuration'), methodEl = $('method');
+  const okMsg = $('okMsg'), rowsBody = $('rowsBody'), emptyMsg = $('emptyMsg');
+
+  let rows = [];
+  try { rows = JSON.parse(localStorage.getItem('orientation-rows') || '[]'); if (!Array.isArray(rows)) rows = []; } catch (e) { rows = []; }
+
+  function persist() { localStorage.setItem('orientation-rows', JSON.stringify(rows)); }
+
+  function render() {
+    rowsBody.innerHTML = '';
+    emptyMsg.style.display = rows.length ? 'none' : 'block';
+    rows.forEach((r, i) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${escapeHtml(r.dept)}</td>
+        <td>${escapeHtml(r.rep)}</td>
+        <td>${escapeHtml(r.topics).replace(/\n/g,'<br>')}</td>
+        <td>${escapeHtml(r.duration)}</td>
+        <td>${escapeHtml(r.method)}</td>
+        <td class="noprint"><button class="del" data-i="${i}">حذف</button></td>`;
+      rowsBody.appendChild(tr);
+    });
+    rowsBody.querySelectorAll('.del').forEach(btn => {
+      btn.addEventListener('click', () => {
+        rows.splice(Number(btn.dataset.i), 1);
+        persist(); render();
+      });
+    });
+  }
+
+  function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+  }
+
+  durationEl.addEventListener('change', () => {
+    customDurationEl.style.display = durationEl.value === 'أخرى' ? 'block' : 'none';
+  });
+
+  $('addBtn').addEventListener('click', () => {
+    if (!deptEl.value) { alert('يرجى اختيار الإدارة'); return; }
+    const duration = durationEl.value === 'أخرى' ? (customDurationEl.value.trim() || 'أخرى') : durationEl.value;
+    rows.push({
+      dept: deptEl.value,
+      rep: repEl.value.trim(),
+      topics: topicsEl.value.trim(),
+      duration,
+      method: methodEl.value
+    });
+    persist();
+    deptEl.value = ''; repEl.value = ''; topicsEl.value = '';
+    durationEl.value = ''; customDurationEl.value = ''; customDurationEl.style.display = 'none';
+    methodEl.value = '';
+    okMsg.classList.add('show');
+    render();
+  });
+
+  $('clearBtn').addEventListener('click', () => {
+    deptEl.value = ''; repEl.value = ''; topicsEl.value = '';
+    durationEl.value = ''; customDurationEl.value = ''; customDurationEl.style.display = 'none';
+    methodEl.value = '';
+    okMsg.classList.remove('show');
+  });
+
+  $('printBtn').addEventListener('click', () => window.print());
+
+  render();
+</script>
+</body>
+</html>

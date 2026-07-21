@@ -37,7 +37,7 @@ class OrientationSession extends Model
 
     public function department(): BelongsTo
     {
-        return $this->belongsTo(Department::class);
+        return $this->belongsTo(Department::class)->withTrashed();
     }
 
     public function submittedBy(): BelongsTo
@@ -52,12 +52,12 @@ class OrientationSession extends Model
 
     public function sessionDuration(): BelongsTo
     {
-        return $this->belongsTo(SessionDuration::class);
+        return $this->belongsTo(SessionDuration::class)->withTrashed();
     }
 
     public function deliveryMethod(): BelongsTo
     {
-        return $this->belongsTo(DeliveryMethod::class);
+        return $this->belongsTo(DeliveryMethod::class)->withTrashed();
     }
 
     public function creator(): BelongsTo

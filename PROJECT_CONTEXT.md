@@ -1,0 +1,237 @@
+# Project Context
+
+## Application
+
+New Employee Orientation Programme built with Laravel and Filament.
+
+The application will allow programme administrators to configure orientation programmes and department representatives to submit one orientation session per department and programme.
+
+## Working Agreements
+
+- Do not implement a phase or feature unless explicitly requested.
+- Do not create Git commits unless explicitly requested.
+- Preserve user changes and review existing code before editing it.
+- Do not run destructive commands such as `migrate:fresh` against the development database without explicit approval.
+- There is no setup script; project initialization is performed manually.
+- English is the default locale. The representative interface supports session-based English/Arabic switching and RTL presentation.
+
+## Technology Baseline
+
+- PHP 8.4 in Docker
+- Laravel 13
+- Filament 5
+- Livewire 4
+- MySQL 8.4
+- Database-backed queues, sessions, and cache
+- Nginx and PHP-FPM
+- Pest 4
+- Larastan and Pint
+- Spatie Laravel Permission
+- Spatie Laravel Activitylog
+- Fortify
+- `facile-it/php-openid-client`
+
+## Local Services
+
+| Service | URL/Port |
+|---|---|
+| Application | <http://localhost:8080> |
+| Filament | <http://localhost:8080/admin> |
+| Filament login | <http://localhost:8080/admin/login> |
+| phpMyAdmin | <http://localhost:8082> |
+| Mailpit | <http://localhost:8025> |
+| MySQL | `localhost:3306` |
+| Keycloak | <http://localhost:8081> when the `oidc` profile is enabled |
+
+phpMyAdmin application credentials:
+
+```text
+Username: laravel
+Password: secret
+Database: orientation_app
+```
+
+## Authentication State
+
+- Filament's built-in login is enabled for the admin panel.
+- `AdminPanelProvider` is registered in `bootstrap/providers.php`.
+- Fortify provides the application login, password reset, and invitation password-setup flows.
+- Public registration remains disabled.
+- Users may log in locally by username or email when active and local login is enabled.
+- Administrators are redirected to Filament and representatives to `/orientation`.
+- Filament retains its built-in `/admin/login` page and enforces explicit panel permission.
+- Active-user checks run on protected application and Filament requests.
+- OIDC integration is deferred until Phase 12.
+
+## Completed Foundation
+
+### Phase 1
+
+- Docker application stack configured.
+- Separate application and Keycloak databases configured.
+- Queue worker configured with `restart: unless-stopped`.
+- Mailpit available, but mail-delivery verification was deliberately deferred.
+- phpMyAdmin added for local database inspection.
+- Filament installed and admin login verified.
+- Fortify installed with public registration disabled.
+- Spatie Permission and Activitylog configuration/migrations published.
+- Pest, Larastan, and Pint configured.
+- Composer dependencies locked.
+
+### Phase 2
+
+- Domain enums and centralized permission names created.
+- Department, session-duration, delivery-method, programme, user-extension, and orientation-session migrations created.
+- Migration ordering, foreign keys, rollback definitions, and MySQL index-name limits reviewed.
+- Models, relationships, casts, soft deletion, and localized-title support created.
+- User model uses Spatie `HasRoles`.
+- Factories created for all domain models.
+- Idempotent role, permission, duration, and delivery-method seeders created.
+- Domain, constraint, enum, localization, and seeder tests drafted.
+- User reported that the Phase 2 migrations were executed successfully.
+- Seeders and database-backed tests are now exercised by the isolated SQLite test suite.
+
+### Phase 3
+
+- Fortify local login by username or email implemented with throttling and session regeneration.
+- Active-user, local-login, authentication-mode, role redirect, timestamp, and audit checks implemented.
+- Password reset and broker-backed invitation password setup implemented.
+- Filament's built-in admin login preserved with active-user and panel-permission enforcement.
+- Policies created for users, departments, reference data, programmes, and orientation sessions.
+- Initial super-administrator Artisan command created without a default credential.
+- Authentication, password, panel-access, policy, and command tests implemented.
+- Filament user management was delivered early from Phase 6 to support testing.
+- Administrators can create, view, update, and soft-delete users and generate local passwords without email.
+
+### Phase 4
+
+- Department, session-duration, and delivery-method Filament resources implemented.
+- Bilingual English and Arabic titles, activation controls, search, filtering, and policies integrated.
+- Session durations and delivery methods support administrator-controlled ordering.
+- Session duration validation enforces valid minute ranges and one active custom option.
+- Reference records support soft deletion and restoration while historical relationships remain resolvable.
+- Creation, updates, deletion, restoration, and reordering track the acting administrator.
+- Filament reference-resource and authorization tests implemented.
+
+### Phase 5
+
+- Bilingual orientation-programme Filament resource implemented with search, status filtering, soft deletion, and restoration.
+- Programme status is changed only through the centralized lifecycle service.
+- Main lifecycle is `draft` to `open` to `closed` to `archived`; invalid transitions are rejected.
+- An open programme may be reverted to draft only while it has no active or soft-deleted orientation sessions.
+- Reverting to draft is audited and allows an accidentally opened test programme to be soft-deleted.
+- Submission dates are paired and ordered in CRUD validation and required before opening.
+- One-open-programme enforcement runs transactionally with row locking and safe Filament failure notifications.
+- Programme open, close, and archive events are explicitly recorded in the activity log.
+- Archived programmes are immutable and only drafts may be deleted.
+- Active-programme dashboard widget shows the programme and current submission-window state.
+- Programme lifecycle, Filament resource, widget, policy, and regression tests implemented.
+
+### Phase 6
+
+- User administration completed with conservative role and department restrictions.
+- User creation supports administrator-generated temporary passwords.
+- Send and resend invitation actions queue post-commit user invitation Mailables.
+- Acting administrators receive a separate token-free queue confirmation email.
+- Invitations track first queue time, latest queue time, and acceptance time.
+- Resending invalidates the previous password-setup token; accepted invitations cannot be reused.
+- Activate, deactivate, enable-local-login, disable-local-login, and super-admin-only OIDC reset actions implemented.
+- Account-state changes use confirmed transactional actions and explicit audit events.
+- User creation, profile updates, role changes, invitations, acceptance, access changes, and deletion are audited without passwords or tokens.
+- Mailpit delivery through the database queue worker was verified for both Phase 6 email templates.
+- Role-by-role operating instructions are in `user-onboarding-guide.md`.
+
+## Database Rules
+
+- One orientation session per department and programme is enforced by a composite unique constraint.
+- Business reference records use soft deletion.
+- Required business references restrict hard deletion.
+- Optional historical user references use `nullOnDelete()`.
+- Roles are stored through Spatie Permission, not a `users.role` column.
+- No default user or password is created by `DatabaseSeeder`.
+- Programme and session status values use PHP backed enums stored as strings.
+
+## Roles
+
+```text
+super_admin
+programme_admin
+department_representative
+```
+
+## Remaining Phases
+
+### Phase 7: Representative Form
+
+- Step 1 completed: `/orientation` resolves the authenticated representative's department, open programme, submission-window state, and department session.
+- Step 1 completed: missing/inactive departments, no open programme, scheduled/active/elapsed windows, drafts, and submitted sessions have explicit page states.
+- Step 2 completed: the representative form shell supports session-based English/Arabic switching and LTR/RTL presentation.
+- Step 2 completed: selectable durations and delivery methods include active references while preserving a session's selected inactive historical reference.
+- Step 3 completed: representatives can create and update incomplete department-locked drafts during the active submission window.
+- Step 3 completed: supplied fields receive localized validation, topics are normalized, contradictory custom-duration data is cleared, and selected inactive historical references are preserved.
+- Step 3 completed: draft persistence is transactional, policy-authorized, server-owned fields cannot be forged, and saves are audited without storing free-text topic content in the activity properties.
+- Step 4 completed: representatives can submit a complete form directly or finalize an existing draft through a separately authorized transactional operation.
+- Step 4 completed: submission rechecks programme status/window and department state, requires all final fields and conditional custom duration, prevents repeated transitions, and records a safe audit event.
+- Step 4 completed: submitted sessions display all details in a bilingual read-only view, remain visible after programme closure, and escape topic output.
+- Submission email delivery remains deferred to Phase 9.
+- Remaining: print view and full Phase 7 verification.
+
+### Phase 8: Admin Session Management
+
+- Submission listing and filters
+- Reopen action
+- Print and CSV export
+- Authorization tests
+
+### Phase 9: Email Queue and Operations
+
+- Queued invitation and submission emails
+- Retry, failure, idempotency, and post-commit behavior
+
+### Phase 10: Security, Errors, and Audit
+
+- Security headers
+- Audit coverage
+- Controlled error handling
+- Sensitive-data filtering
+- Concurrency and edge-case handling
+
+### Phase 11: Local Application Completion
+
+- Complete local workflow
+- Accessibility, responsiveness, and localization review
+- End-to-end tests and operational documentation
+
+### Phase 12: Keycloak OIDC
+
+- Authorization Code flow
+- Identity binding
+- Hybrid authentication
+- OIDC security and failure tests
+
+### Phase 13: Workspace ONE Integration
+
+- Production provider configuration
+- Claim mapping and entitlement testing
+- Logout, deployment, and rollback procedures
+
+The practical local MVP target is completion through Phase 8. Email work can be added when invitations and submission notifications become necessary.
+
+## Reference Documents
+
+- `orientation-programme-development-plan-revised.md`
+- `phase-2-database-domain-plan.md`
+- `phase-3-local-authentication-authorization-plan.md`
+- `user-onboarding-guide.md`
+
+## Common Checks
+
+```bash
+docker compose ps
+docker compose exec app composer analyse
+docker compose exec app composer format:check
+docker compose exec app composer audit
+docker compose exec app php artisan route:list --path=admin
+```
+
+Database-backed tests may apply migrations to the configured test database. Confirm the test connection before running them.

@@ -3,8 +3,10 @@
 use App\Enums\PermissionName;
 use App\Enums\UserRoleName;
 use App\Models\DeliveryMethod;
+use App\Models\Department;
 use App\Models\SessionDuration;
 use Database\Seeders\DeliveryMethodSeeder;
+use Database\Seeders\DepartmentSeeder;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Database\Seeders\SessionDurationSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -33,4 +35,30 @@ test('reference data seeding is complete and idempotent', function () {
     expect(SessionDuration::query()->count())->toBe(7)
         ->and(SessionDuration::query()->where('is_custom', true)->count())->toBe(1)
         ->and(DeliveryMethod::query()->count())->toBe(3);
+});
+
+test('department seeding matches the source form and is idempotent', function () {
+    $this->seed(DepartmentSeeder::class);
+    $department = Department::query()->where('title_ar', 'إدارة التحول الرقمي')->firstOrFail();
+    $department->delete();
+    $this->seed(DepartmentSeeder::class);
+
+    expect(Department::query()->count())->toBe(13)
+        ->and(Department::query()->where('is_active', true)->count())->toBe(13)
+        ->and(Department::query()->orderBy('id')->pluck('title_ar')->all())->toBe([
+            'إدارة التحول الرقمي',
+            'إدارة الخدمات المالية',
+            'إدارة الشؤون الإدارية',
+            'إدارة العقود والمشتريات',
+            'إدارة العلاقات الحكومية والمراسم',
+            'إدارة الفعاليات والمحتوى الإبداعي - فريق الإعلام',
+            'إدارة الفعاليات والمحتوى الإبداعي - فريق التسويق والمحتوى الإبداعي',
+            'إدارة الفعاليات والمحتوى الإبداعي - فريق الفعاليات',
+            'إدارة خدمات الموارد البشرية',
+            'إدارة خدمات الموارد البشرية - مركز التجربة المتكاملة',
+            'مكتب إدارة النتائج',
+            'مكتب الأمن السيبراني',
+            'فريق إدارة المشاريع',
+        ])
+        ->and($department->fresh()->trashed())->toBeFalse();
 });

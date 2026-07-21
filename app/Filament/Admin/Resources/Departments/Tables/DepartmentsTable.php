@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Filament\Admin\Resources\Departments\Tables;
+
+use App\Models\Department;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
+use Filament\Actions\RestoreAction;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\TernaryFilter;
+use Filament\Tables\Filters\TrashedFilter;
+use Filament\Tables\Table;
+
+class DepartmentsTable
+{
+    public static function configure(Table $table): Table
+    {
+        return $table
+            ->defaultSort('title_en')
+            ->columns([
+                TextColumn::make('title_en')
+                    ->label('English title')
+                    ->searchable()
+                    ->sortable(),
+                TextColumn::make('title_ar')
+                    ->label('Arabic title')
+                    ->searchable()
+                    ->sortable(),
+                IconColumn::make('is_active')
+                    ->label('Active')
+                    ->boolean()
+                    ->sortable(),
+                TextColumn::make('updater.name')
+                    ->label('Updated by')
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('updated_at')
+                    ->dateTime()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+            ])
+            ->filters([
+                TernaryFilter::make('is_active')->label('Active'),
+                TrashedFilter::make(),
+            ])
+            ->recordActions([
+                EditAction::make(),
+                DeleteAction::make()
+                    ->before(fn (Department $record) => $record->update(['updated_by' => auth()->id()])),
+                RestoreAction::make()
+                    ->after(fn (Department $record) => $record->update(['updated_by' => auth()->id()])),
+            ]);
+    }
+}
