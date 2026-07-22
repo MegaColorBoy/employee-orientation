@@ -2,6 +2,7 @@
 
 return [
     'page_title' => 'Access portal',
+    'organization_name' => 'United Arab Emirates, Ministry of Cabinet Affairs',
     'eyebrow' => 'New Employee Orientation',
     'heading' => 'A confident start begins here.',
     'introduction' => 'Access the workspace for planning, coordinating, and delivering a clear orientation experience for every new colleague.',

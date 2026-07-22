@@ -39,6 +39,9 @@ class UserInvitationMail extends Mailable implements ShouldBeEncrypted, ShouldQu
 
     public function content(): Content
     {
-        return new Content(markdown: 'mail.users.invitation');
+        return new Content(
+            markdown: 'mail.users.invitation',
+            text: 'mail-text.users.invitation',
+        );
     }
 }

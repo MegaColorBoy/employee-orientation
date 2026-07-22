@@ -36,6 +36,9 @@ class OrientationSessionSubmittedMail extends Mailable implements ShouldBeEncryp
 
     public function content(): Content
     {
-        return new Content(markdown: 'mail.orientation.session-submitted');
+        return new Content(
+            markdown: 'mail.orientation.session-submitted',
+            text: 'mail-text.orientation.session-submitted',
+        );
     }
 }

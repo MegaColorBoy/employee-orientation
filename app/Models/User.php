@@ -4,11 +4,11 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\PermissionName;
+use App\Notifications\ResetPassword;
 use App\Support\LocalAuthentication;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
-use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -50,7 +50,7 @@ class User extends Authenticatable implements FilamentUser
             return;
         }
 
-        $this->notify(new ResetPassword($token));
+        $this->notify(new ResetPassword($token, app()->getLocale()));
     }
 
     public function canAccessPanel(Panel $panel): bool

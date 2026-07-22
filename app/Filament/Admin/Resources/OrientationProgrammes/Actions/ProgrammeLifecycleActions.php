@@ -15,13 +15,15 @@ class ProgrammeLifecycleActions
     public static function open(): Action
     {
         return Action::make('open')
-            ->label('Open programme')
+            ->label(__('admin.actions.programmes.open.label'))
             ->icon('heroicon-o-play')
             ->color('success')
             ->requiresConfirmation()
+            ->modalHeading(__('admin.actions.programmes.open.heading'))
+            ->modalSubmitActionLabel(__('admin.actions.programmes.open.confirm'))
             ->authorize('open')
             ->visible(fn (OrientationProgramme $record): bool => self::hasStatus($record, ProgrammeStatus::Draft))
-            ->successNotificationTitle('Programme opened')
+            ->successNotificationTitle(__('admin.actions.programmes.open.success'))
             ->action(function (Action $action, OrientationProgramme $record, ProgrammeLifecycle $lifecycle): void {
                 self::run($action, $record, fn (User $actor) => $lifecycle->open($record, $actor));
             });
@@ -30,13 +32,15 @@ class ProgrammeLifecycleActions
     public static function close(): Action
     {
         return Action::make('close')
-            ->label('Close programme')
+            ->label(__('admin.actions.programmes.close.label'))
             ->icon('heroicon-o-stop')
             ->color('warning')
             ->requiresConfirmation()
+            ->modalHeading(__('admin.actions.programmes.close.heading'))
+            ->modalSubmitActionLabel(__('admin.actions.programmes.close.confirm'))
             ->authorize('close')
             ->visible(fn (OrientationProgramme $record): bool => self::hasStatus($record, ProgrammeStatus::Open))
-            ->successNotificationTitle('Programme closed')
+            ->successNotificationTitle(__('admin.actions.programmes.close.success'))
             ->action(function (Action $action, OrientationProgramme $record, ProgrammeLifecycle $lifecycle): void {
                 self::run($action, $record, fn (User $actor) => $lifecycle->close($record, $actor));
             });
@@ -45,14 +49,16 @@ class ProgrammeLifecycleActions
     public static function revertToDraft(): Action
     {
         return Action::make('revertToDraft')
-            ->label('Revert to draft')
+            ->label(__('admin.actions.programmes.revert.label'))
             ->icon('heroicon-o-arrow-uturn-left')
             ->color('gray')
             ->requiresConfirmation()
-            ->modalDescription('This is allowed only when no orientation sessions exist for the programme.')
+            ->modalHeading(__('admin.actions.programmes.revert.heading'))
+            ->modalDescription(__('admin.actions.programmes.revert.description'))
+            ->modalSubmitActionLabel(__('admin.actions.programmes.revert.confirm'))
             ->authorize('revertToDraft')
             ->visible(fn (OrientationProgramme $record): bool => self::hasStatus($record, ProgrammeStatus::Open))
-            ->successNotificationTitle('Programme reverted to draft')
+            ->successNotificationTitle(__('admin.actions.programmes.revert.success'))
             ->action(function (Action $action, OrientationProgramme $record, ProgrammeLifecycle $lifecycle): void {
                 self::run($action, $record, fn (User $actor) => $lifecycle->revertToDraft($record, $actor));
             });
@@ -61,13 +67,15 @@ class ProgrammeLifecycleActions
     public static function archive(): Action
     {
         return Action::make('archive')
-            ->label('Archive programme')
+            ->label(__('admin.actions.programmes.archive.label'))
             ->icon('heroicon-o-archive-box')
             ->color('gray')
             ->requiresConfirmation()
+            ->modalHeading(__('admin.actions.programmes.archive.heading'))
+            ->modalSubmitActionLabel(__('admin.actions.programmes.archive.confirm'))
             ->authorize('archive')
             ->visible(fn (OrientationProgramme $record): bool => self::hasStatus($record, ProgrammeStatus::Closed))
-            ->successNotificationTitle('Programme archived')
+            ->successNotificationTitle(__('admin.actions.programmes.archive.success'))
             ->action(function (Action $action, OrientationProgramme $record, ProgrammeLifecycle $lifecycle): void {
                 self::run($action, $record, fn (User $actor) => $lifecycle->archive($record, $actor));
             });
@@ -93,7 +101,7 @@ class ProgrammeLifecycleActions
         } catch (DomainException $exception) {
             Notification::make()
                 ->danger()
-                ->title('Programme transition failed')
+                ->title(__('admin.actions.programmes.failure'))
                 ->body($exception->getMessage())
                 ->send();
 

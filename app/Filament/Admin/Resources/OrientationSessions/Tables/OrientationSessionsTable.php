@@ -26,6 +26,7 @@ class OrientationSessionsTable
             ->columns([
                 TextColumn::make('programme.title_en')
                     ->label(__('admin.orientation_sessions.fields.programme'))
+                    ->extraCellAttributes(['dir' => 'auto'])
                     ->formatStateUsing(function (?string $state, OrientationSession $record): string {
                         $programme = $record->programme;
 
@@ -37,6 +38,7 @@ class OrientationSessionsTable
                     ->sortable(),
                 TextColumn::make('department.title_en')
                     ->label(__('admin.orientation_sessions.fields.department'))
+                    ->extraCellAttributes(['dir' => 'auto'])
                     ->formatStateUsing(function (?string $state, OrientationSession $record): string {
                         $department = $record->department;
 
@@ -48,6 +50,7 @@ class OrientationSessionsTable
                     ->sortable(),
                 TextColumn::make('representative_name')
                     ->label(__('admin.orientation_sessions.fields.presenter'))
+                    ->extraCellAttributes(['dir' => 'auto'])
                     ->placeholder(__('admin.orientation_sessions.not_available'))
                     ->searchable(),
                 TextColumn::make('status')
@@ -66,6 +69,7 @@ class OrientationSessionsTable
                     ->sortable(),
                 TextColumn::make('session_duration_id')
                     ->label(__('admin.orientation_sessions.fields.duration'))
+                    ->extraCellAttributes(['dir' => 'auto'])
                     ->formatStateUsing(function (mixed $state, OrientationSession $record): string {
                         $duration = $record->sessionDuration;
 
@@ -80,6 +84,7 @@ class OrientationSessionsTable
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('delivery_method_id')
                     ->label(__('admin.orientation_sessions.fields.delivery_method'))
+                    ->extraCellAttributes(['dir' => 'auto'])
                     ->formatStateUsing(function (mixed $state, OrientationSession $record): string {
                         $method = $record->deliveryMethod;
 
@@ -90,6 +95,7 @@ class OrientationSessionsTable
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('submittedBy.name')
                     ->label(__('admin.orientation_sessions.fields.submitted_by'))
+                    ->extraCellAttributes(['dir' => 'auto'])
                     ->placeholder(__('admin.orientation_sessions.not_available'))
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('updated_at')

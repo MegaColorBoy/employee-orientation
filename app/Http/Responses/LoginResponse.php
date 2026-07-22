@@ -49,9 +49,11 @@ class LoginResponse implements LoginResponseContract
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect()->route('login')->withErrors([
-                'login' => 'Your account is not authorized to access this application.',
-            ]);
+            $message = __('auth.errors.unauthorized_account');
+
+            return $request->wantsJson()
+                ? new JsonResponse(['message' => $message], 403)
+                : redirect()->route('login')->withErrors(['login' => $message]);
         }
 
         if ($request->wantsJson()) {

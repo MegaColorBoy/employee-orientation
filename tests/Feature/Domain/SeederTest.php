@@ -5,6 +5,7 @@ use App\Enums\UserRoleName;
 use App\Models\DeliveryMethod;
 use App\Models\Department;
 use App\Models\SessionDuration;
+use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DeliveryMethodSeeder;
 use Database\Seeders\DepartmentSeeder;
 use Database\Seeders\RoleAndPermissionSeeder;
@@ -14,6 +15,17 @@ use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
 uses(RefreshDatabase::class);
+
+test('default database seeding includes all reference data and is idempotent', function () {
+    $this->seed(DatabaseSeeder::class);
+    $this->seed(DatabaseSeeder::class);
+
+    expect(Role::query()->count())->toBe(3)
+        ->and(Permission::query()->count())->toBe(count(PermissionName::cases()))
+        ->and(SessionDuration::query()->count())->toBe(7)
+        ->and(DeliveryMethod::query()->count())->toBe(3)
+        ->and(Department::query()->count())->toBe(13);
+});
 
 test('role and permission seeding is complete and idempotent', function () {
     $this->seed(RoleAndPermissionSeeder::class);

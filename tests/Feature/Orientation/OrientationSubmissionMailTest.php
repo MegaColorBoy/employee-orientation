@@ -14,7 +14,6 @@ use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Mail\Markdown;
 use Illuminate\Support\Facades\Mail;
 
 uses(RefreshDatabase::class);
@@ -197,9 +196,7 @@ test('submission email renders localized safe English and Arabic content', funct
 
     app()->setLocale('en');
     $english = $mail->render();
-    $englishText = app(Markdown::class)
-        ->renderText('mail.orientation.session-submitted', $mail->buildViewData())
-        ->toHtml();
+    $englishText = view('mail-text.orientation.session-submitted', $mail->buildViewData())->render();
 
     expect($mail->envelope()->subject)->toBe('Orientation session submitted')
         ->and($english)->toContain('dir="ltr"')
@@ -208,7 +205,8 @@ test('submission email renders localized safe English and Arabic content', funct
         ->toContain('&lt;script&gt;alert(unsafe)&lt;/script&gt;')
         ->not->toContain('<script>alert(unsafe)</script>')
         ->and($englishText)->toContain('People Department')
-        ->toContain('View session');
+        ->toContain('http://localhost/admin/orientation-sessions/1')
+        ->not->toMatch('/<[^>]+>/');
 
     app()->setLocale('ar');
     $arabicMail = new OrientationSessionSubmittedMail(
@@ -222,14 +220,22 @@ test('submission email renders localized safe English and Arabic content', funct
         localeCode: 'ar',
     );
     $arabic = $arabicMail->render();
-    $arabicText = app(Markdown::class)
-        ->renderText('mail.orientation.session-submitted', $arabicMail->buildViewData())
-        ->toHtml();
+    $arabicText = view('mail-text.orientation.session-submitted', $arabicMail->buildViewData())->render();
 
     expect($arabicMail->envelope()->subject)->toBe('تم تقديم جلسة تعريف')
-        ->and($arabic)->toContain('dir="rtl"')
+        ->and($arabic)->toContain('<html xmlns="http://www.w3.org/1999/xhtml" lang="ar" dir="rtl">')
+        ->toMatch('/<bdi dir="auto"[^>]*>مدير البرنامج<\/bdi>/')
+        ->toMatch('/<bdi dir="auto"[^>]*>إدارة الموارد البشرية<\/bdi>/')
+        ->toMatch('/<bdi dir="ltr"[^>]*>21 يوليو 2026 10:00<\/bdi>/')
+        ->toContain('text-align: right;')
+        ->toContain('جميع الحقوق محفوظة')
         ->toContain('إدارة الموارد البشرية')
         ->toContain('عرض الجلسة')
         ->and($arabicText)->toContain('إدارة الموارد البشرية')
-        ->toContain('عرض الجلسة');
+        ->toContain('عرض الجلسة')
+        ->toContain('http://localhost/admin/orientation-sessions/1')
+        ->not->toMatch('/<[^>]+>/');
+
+    $mail->assertSeeInText($mail->sessionUrl)->assertDontSeeInText('<');
+    $arabicMail->assertSeeInText($arabicMail->sessionUrl)->assertDontSeeInText('<');
 });

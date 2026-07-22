@@ -58,3 +58,10 @@ test('only a super administrator can reset an oidc binding', function () {
     expect($this->representative->refresh()->oidc_issuer)->toBeNull()
         ->and($this->representative->oidc_subject)->toBeNull();
 });
+
+test('account state failures use the active Arabic locale', function () {
+    app()->setLocale('ar');
+
+    expect(fn () => $this->access->activate($this->representative, $this->administrator))
+        ->toThrow(DomainException::class, __('admin.exceptions.users.state_already_applied'));
+});

@@ -1,0 +1,12 @@
+{
+    "Reset your password": "إعادة تعيين كلمة المرور",
+    "You are receiving this email because we received a password reset request for your account.": "تلقيت هذه الرسالة لأننا استلمنا طلباً لإعادة تعيين كلمة مرور حسابك.",
+    "Reset Password": "إعادة تعيين كلمة المرور",
+    "This password reset link will expire in :count minutes.": "ستنتهي صلاحية رابط إعادة تعيين كلمة المرور خلال :count دقيقة.",
+    "If you did not request a password reset, no further action is required.": "إذا لم تطلب إعادة تعيين كلمة المرور، فلا يلزم اتخاذ أي إجراء.",
+    "Whoops!": "عذراً!",
+    "Hello!": "مرحباً!",
+    "Regards,": "مع التحية،",
+    "If you're having trouble clicking the \"Reset Password\" button, copy and paste the URL below\ninto your web browser:": "إذا واجهت مشكلة في الضغط على زر \"إعادة تعيين كلمة المرور\"، فانسخ الرابط أدناه والصقه في متصفح الويب:",
+    "All rights reserved.": "جميع الحقوق محفوظة."
+}

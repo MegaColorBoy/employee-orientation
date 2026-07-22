@@ -2,6 +2,6 @@
 
 <img
     src="{{ asset('images/moca-logo.png') }}"
-    alt="{{ $alt ?? config('app.name') }}"
+    alt="{{ $alt ?? __('landing.organization_name') }}"
     {{ $attributes }}
 >

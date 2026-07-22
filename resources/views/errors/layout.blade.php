@@ -18,12 +18,12 @@
 </head>
 <body>
 <main>
-    <div class="code">{{ $status }}</div>
+    <div class="code"><bdi dir="ltr">{{ $status }}</bdi></div>
     <h1>{{ $title }}</h1>
     <p>{{ $message }}</p>
     <a href="{{ url('/') }}">{{ __('errors.back_home') }}</a>
     @if ($requestId = request()->attributes->get('request_id'))
-        <p class="reference">{{ __('errors.reference') }}: {{ $requestId }}</p>
+        <p class="reference">{{ __('errors.reference') }}: <bdi dir="ltr">{{ $requestId }}</bdi></p>
     @endif
 </main>
 </body>

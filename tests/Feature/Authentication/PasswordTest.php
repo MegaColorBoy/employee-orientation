@@ -2,8 +2,10 @@
 
 use App\Enums\UserRoleName;
 use App\Models\User;
+use App\Notifications\ResetPassword;
 use Database\Seeders\RoleAndPermissionSeeder;
-use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
+use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -34,6 +36,38 @@ test('an eligible user can request a password reset link', function () {
             'https://orientation.example.test/reset-password/',
         ),
     );
+});
+
+test('password reset notifications are encrypted post-commit jobs with bounded retries and a captured locale', function () {
+    app()->setLocale('ar');
+    $notification = new ResetPassword('reset-token', app()->getLocale());
+
+    app()->setLocale('en');
+
+    expect($notification)
+        ->toBeInstanceOf(ShouldQueueAfterCommit::class)
+        ->toBeInstanceOf(ShouldBeEncrypted::class)
+        ->and($notification->tries)->toBe(3)
+        ->and($notification->backoff)->toBe(10)
+        ->and($notification->locale)->toBe('ar')
+        ->and($notification->localeCode)->toBe('ar');
+});
+
+test('the Arabic password reset notification is localized and directionally isolated', function () {
+    app()->setLocale('ar');
+    config(['app.url' => 'https://orientation.example.test']);
+    $user = User::factory()->create();
+    $message = (new ResetPassword('reset-token', 'ar'))->toMail($user);
+    $html = (string) $message->render();
+    $text = view('mail-text.password.reset', $message->viewData)->render();
+
+    expect($message->subject)->toBe('إعادة تعيين كلمة المرور')
+        ->and($html)->toContain('dir="rtl"')
+        ->toContain('تلقيت هذه الرسالة')
+        ->toContain('dir="ltr"')
+        ->toContain('جميع الحقوق محفوظة.')
+        ->and($text)->toContain('https://orientation.example.test/reset-password/reset-token')
+        ->not->toMatch('/<[^>]+>/');
 });
 
 test('password reset requests are rate limited', function () {
@@ -197,4 +231,86 @@ test('an accepted invitation cannot be reused with another reset token', functio
         ->assertSessionHasErrors('email');
 
     expect(Hash::check('accepted-password', $user->refresh()->password))->toBeTrue();
+});
+
+test('Arabic password pages are localized and use RTL direction', function () {
+    $this->withSession(['locale' => 'ar'])->get('/forgot-password')
+        ->assertOk()
+        ->assertSee('<html lang="ar" dir="rtl">', false)
+        ->assertSee('إعادة تعيين كلمة المرور')
+        ->assertSee('إرسال رابط إعادة التعيين')
+        ->assertSee('action="'.route('locale.update', 'en').'"', false)
+        ->assertDontSee('auth.forgot.', false);
+
+    $this->get('/reset-password/example-token?email=user%40example.test')
+        ->assertOk()
+        ->assertSee('<html lang="ar" dir="rtl">', false)
+        ->assertSee('اختر كلمة مرور جديدة')
+        ->assertSee('تأكيد كلمة المرور الجديدة');
+});
+
+test('password validation and reset status are localized in Arabic', function () {
+    Notification::fake();
+
+    $this->withSession(['locale' => 'ar'])
+        ->from('/forgot-password')
+        ->post('/forgot-password', ['email' => 'not-an-email'])
+        ->assertRedirect('/forgot-password')
+        ->assertSessionHasErrors([
+            'email' => 'يجب أن يكون حقل البريد الإلكتروني بريدًا إلكترونيًا صالحًا.',
+        ]);
+
+    $this->postJson('/forgot-password', ['email' => 'unknown@example.test'])
+        ->assertOk()
+        ->assertExactJson([
+            'message' => 'إذا وجد حساب مؤهل لهذا البريد الإلكتروني، فقد تم إرسال رابط إعادة تعيين كلمة المرور.',
+        ]);
+});
+
+test('Arabic invitation password UI and validation errors are localized', function () {
+    $user = User::factory()->create([
+        'password' => Hash::make('original-password'),
+    ]);
+    $token = Password::broker()->createToken($user);
+
+    $this->withSession(['locale' => 'ar'])
+        ->get("/invitation/{$token}?email=".urlencode($user->email))
+        ->assertOk()
+        ->assertSee('<html lang="ar" dir="rtl">', false)
+        ->assertSee('أكمل إعداد حسابك باختيار كلمة مرور آمنة.')
+        ->assertSee('تأكيد كلمة المرور')
+        ->assertDontSee('auth.invitation.', false);
+
+    $this->from("/invitation/{$token}")
+        ->post("/invitation/{$token}/password", [
+            'email' => $user->email,
+            'password' => 'new-secure-password',
+            'password_confirmation' => 'new-secure-password',
+        ])
+        ->assertRedirect("/invitation/{$token}")
+        ->assertSessionHasErrors([
+            'email' => 'رابط إعداد كلمة المرور غير صالح أو انتهت صلاحيته.',
+        ]);
+});
+
+test('inactive session browser and JSON errors are localized in Arabic', function () {
+    $user = User::factory()->create();
+    $user->assignRole(UserRoleName::DepartmentRepresentative->value);
+    $user->update(['is_active' => false]);
+
+    $this->withSession(['locale' => 'ar'])
+        ->actingAs($user)
+        ->get('/orientation')
+        ->assertRedirect('/login')
+        ->assertSessionHasErrors([
+            'login' => 'لم تعد جلستك متاحة. يرجى تسجيل الدخول مرة أخرى.',
+        ]);
+
+    $user->update(['is_active' => false]);
+
+    $this->withSession(['locale' => 'ar'])
+        ->actingAs($user)
+        ->getJson('/orientation')
+        ->assertUnauthorized()
+        ->assertExactJson(['message' => 'غير مصادق عليه.']);
 });

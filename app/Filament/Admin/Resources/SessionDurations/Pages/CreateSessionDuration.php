@@ -28,7 +28,7 @@ class CreateSessionDuration extends CreateRecord
         if (($data['is_custom'] ?? false) && ($data['is_active'] ?? false)
             && SessionDuration::query()->where('is_custom', true)->where('is_active', true)->exists()) {
             throw ValidationException::withMessages([
-                'data.is_custom' => 'Only one active custom duration is allowed.',
+                'data.is_custom' => __('admin.validation.one_active_custom_duration'),
             ]);
         }
     }

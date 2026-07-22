@@ -33,37 +33,40 @@ class SessionDurationsTable
             })
             ->columns([
                 TextColumn::make('title_en')
-                    ->label('English title')
+                    ->label(__('admin.tables.common.title_en'))
+                    ->extraCellAttributes(['dir' => 'ltr'])
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('title_ar')
-                    ->label('Arabic title')
+                    ->label(__('admin.tables.common.title_ar'))
+                    ->extraCellAttributes(['dir' => 'rtl'])
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('duration_minutes')
-                    ->label('Minutes')
-                    ->placeholder('Not fixed')
+                    ->label(__('admin.tables.session_durations.minutes'))
+                    ->placeholder(__('admin.tables.session_durations.not_fixed'))
                     ->sortable(),
                 IconColumn::make('is_custom')
-                    ->label('Custom')
+                    ->label(__('admin.tables.session_durations.custom'))
                     ->boolean(),
                 IconColumn::make('is_active')
-                    ->label('Active')
+                    ->label(__('admin.tables.common.active'))
                     ->boolean()
                     ->sortable(),
                 TextColumn::make('sort_order')
-                    ->label('Order')
+                    ->label(__('admin.tables.common.order'))
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('updated_at')
+                    ->label(__('admin.tables.common.updated_at'))
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                TernaryFilter::make('is_active')->label('Active'),
-                TernaryFilter::make('is_custom')->label('Custom duration'),
-                TrashedFilter::make(),
+                TernaryFilter::make('is_active')->label(__('admin.tables.common.active')),
+                TernaryFilter::make('is_custom')->label(__('admin.tables.session_durations.custom_duration')),
+                TrashedFilter::make()->label(__('admin.tables.common.trashed')),
             ])
             ->recordActions([
                 EditAction::make(),

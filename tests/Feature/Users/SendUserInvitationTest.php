@@ -10,7 +10,6 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Mail\Markdown;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
 use Spatie\Activitylog\Models\Activity;
@@ -29,7 +28,7 @@ test('an invitation queues user and administrator emails after tracking the invi
     Mail::fake();
     config(['app.url' => 'https://orientation.example.test']);
 
-    $user = app(SendUserInvitation::class)->handle($this->representative, $this->administrator);
+    $user = app(SendUserInvitation::class)->invite($this->representative, $this->administrator);
 
     expect($user->invited_at)->not->toBeNull()
         ->and($user->invitation_sent_at)->not->toBeNull()
@@ -68,7 +67,7 @@ test('resending preserves the first invitation time and invalidates the previous
     $firstMail = null;
     $secondMail = null;
 
-    $first = $service->handle($this->representative, $this->administrator);
+    $first = $service->invite($this->representative, $this->administrator);
     Mail::assertQueued(UserInvitationMail::class, function (UserInvitationMail $mail) use (&$firstMail): bool {
         $firstMail = $mail;
 
@@ -78,7 +77,7 @@ test('resending preserves the first invitation time and invalidates the previous
 
     $this->travel(2)->minutes();
     Mail::fake();
-    $second = $service->handle($this->representative->refresh(), $this->administrator);
+    $second = $service->resend($this->representative->refresh(), $this->administrator);
     Mail::assertQueued(UserInvitationMail::class, function (UserInvitationMail $mail) use (&$secondMail): bool {
         $secondMail = $mail;
 
@@ -100,9 +99,9 @@ test('ineligible and unauthorized users cannot be invited', function () {
     $otherAdministrator = User::factory()->create();
     $otherAdministrator->assignRole(UserRoleName::ProgrammeAdmin->value);
 
-    expect(fn () => app(SendUserInvitation::class)->handle($inactive, $this->administrator))
+    expect(fn () => app(SendUserInvitation::class)->invite($inactive, $this->administrator))
         ->toThrow(AuthorizationException::class)
-        ->and(fn () => app(SendUserInvitation::class)->handle($otherAdministrator, $this->administrator))
+        ->and(fn () => app(SendUserInvitation::class)->invite($otherAdministrator, $this->administrator))
         ->toThrow(AuthorizationException::class);
 });
 
@@ -110,7 +109,7 @@ test('invitation audit data never contains the setup token', function () {
     Mail::fake();
     $mail = null;
 
-    app(SendUserInvitation::class)->handle($this->representative, $this->administrator);
+    app(SendUserInvitation::class)->invite($this->representative, $this->administrator);
     Mail::assertQueued(UserInvitationMail::class, function (UserInvitationMail $queuedMail) use (&$mail): bool {
         $mail = $queuedMail;
 
@@ -132,7 +131,7 @@ test('invitation emails render localized Arabic content with rtl direction', fun
     $userMail = null;
     $administratorMail = null;
 
-    app(SendUserInvitation::class)->handle($this->representative, $this->administrator);
+    app(SendUserInvitation::class)->invite($this->representative, $this->administrator);
 
     Mail::assertQueued(UserInvitationMail::class, function (UserInvitationMail $mail) use (&$userMail): bool {
         $userMail = $mail;
@@ -147,19 +146,87 @@ test('invitation emails render localized Arabic content with rtl direction', fun
         return $mail->localeCode === 'ar';
     });
 
-    $userMailText = app(Markdown::class)
-        ->renderText('mail.users.invitation', $userMail->buildViewData())
-        ->toHtml();
-    $administratorMailText = app(Markdown::class)
-        ->renderText('mail.users.invitation-queued-admin', $administratorMail->buildViewData())
-        ->toHtml();
+    $userMailText = view('mail-text.users.invitation', $userMail->buildViewData())->render();
+    $administratorMailText = view('mail-text.users.invitation-queued-admin', $administratorMail->buildViewData())->render();
 
     expect($userMail->envelope()->subject)->toBe('دعوتك إلى برنامج التعريف')
-        ->and($userMail->render())->toContain('dir="rtl"')
+        ->and($userMail->render())->toContain('<html xmlns="http://www.w3.org/1999/xhtml" lang="ar" dir="rtl">')
+        ->toMatch('/<bdi dir="auto"[^>]*>إدارة الموارد البشرية<\/bdi>/')
+        ->toMatch('/<bdi dir="ltr"[^>]*><a href=/')
+        ->toContain('text-align: right;')
+        ->toContain('جميع الحقوق محفوظة')
         ->toContain('تعيين كلمة المرور')
         ->and($userMailText)->toContain('تعيين كلمة المرور')
+        ->toContain($userMail->setupUrl)
+        ->not->toMatch('/<[^>]+>/')
         ->and($administratorMail->envelope()->subject)->toBe('تمت إضافة دعوة المستخدم إلى قائمة الانتظار')
-        ->and($administratorMail->render())->toContain('dir="rtl"')
+        ->and($administratorMail->render())->toContain('<html xmlns="http://www.w3.org/1999/xhtml" lang="ar" dir="rtl">')
+        ->toMatch('/<bdi dir="ltr"[^>]*>'.preg_quote($this->representative->email, '/').'<\/bdi>/')
         ->toContain('لا تتضمن رسالة التأكيد هذه رابط إعداد كلمة مرور المستخدم')
-        ->and($administratorMailText)->toContain('لا تتضمن رسالة التأكيد هذه رابط إعداد كلمة مرور المستخدم');
+        ->and($administratorMailText)->toContain('لا تتضمن رسالة التأكيد هذه رابط إعداد كلمة مرور المستخدم')
+        ->not->toMatch('/<[^>]+>/');
+
+    $userMail->assertSeeInText($userMail->setupUrl)->assertDontSeeInText('<');
+    $administratorMail->assertSeeInText('لا تتضمن رسالة التأكيد هذه رابط إعداد كلمة مرور المستخدم')->assertDontSeeInText('<');
+});
+
+test('recipient locale falls back to app locale and administrator confirmation captures the active locale', function () {
+    Mail::fake();
+    config(['app.locale' => 'en']);
+
+    app(SendUserInvitation::class)->invite($this->representative, $this->administrator);
+
+    Mail::assertQueued(UserInvitationMail::class, fn (UserInvitationMail $mail): bool => $mail->localeCode === 'en');
+
+    Mail::fake();
+    app()->setLocale('ar');
+    $otherRepresentative = User::factory()->withDepartment()->create();
+    $otherRepresentative->assignRole(UserRoleName::DepartmentRepresentative->value);
+    app(SendUserInvitation::class)->invite($otherRepresentative, $this->administrator);
+
+    Mail::assertQueued(InvitationQueuedForAdminMail::class, fn (InvitationQueuedForAdminMail $mail): bool => $mail->localeCode === 'ar');
+});
+
+test('a stale initial invitation action is idempotent but an explicit resend replaces the token', function () {
+    Mail::fake();
+    $service = app(SendUserInvitation::class);
+    $service->invite($this->representative, $this->administrator);
+    $firstSentAt = $this->representative->refresh()->invitation_sent_at;
+
+    Mail::fake();
+    $service->invite($this->representative, $this->administrator);
+
+    Mail::assertNothingQueued();
+    expect($this->representative->refresh()->invitation_sent_at?->equalTo($firstSentAt))->toBeTrue();
+
+    $this->travel(1)->minute();
+    $service->resend($this->representative, $this->administrator);
+
+    Mail::assertQueued(UserInvitationMail::class, 1);
+    Mail::assertQueued(InvitationQueuedForAdminMail::class, 1);
+    expect($this->representative->refresh()->invitation_sent_at?->greaterThan($firstSentAt))->toBeTrue();
+});
+
+test('the mailable locale controls the outer wrapper independently of locale data', function () {
+    app()->setLocale('ar');
+
+    $mail = (new UserInvitationMail(
+        recipientName: 'English Recipient',
+        roleLabel: 'Representative',
+        departmentLabel: null,
+        programmeTitle: null,
+        submissionDeadline: null,
+        setupUrl: 'https://orientation.example.test/invitation/token',
+        loginUrl: 'https://orientation.example.test/login',
+        expiresInMinutes: 60,
+        supportName: 'Support Team',
+        supportEmail: 'support@example.test',
+        localeCode: 'ar',
+    ))->locale('en');
+
+    expect($mail->render())
+        ->toContain('<html xmlns="http://www.w3.org/1999/xhtml" lang="en" dir="ltr">')
+        ->toContain('Welcome,')
+        ->toContain('All rights reserved.')
+        ->not->toContain('جميع الحقوق محفوظة');
 });

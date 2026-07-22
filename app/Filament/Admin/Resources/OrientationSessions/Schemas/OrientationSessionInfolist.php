@@ -22,6 +22,7 @@ class OrientationSessionInfolist
                 ->schema([
                     TextEntry::make('programme.title_en')
                         ->label(__('admin.orientation_sessions.fields.programme'))
+                        ->extraAttributes(['dir' => 'auto'])
                         ->state(function (OrientationSession $record): string {
                             $programme = $record->programme;
 
@@ -31,6 +32,7 @@ class OrientationSessionInfolist
                         }),
                     TextEntry::make('department.title_en')
                         ->label(__('admin.orientation_sessions.fields.department'))
+                        ->extraAttributes(['dir' => 'auto'])
                         ->state(function (OrientationSession $record): string {
                             $department = $record->department;
 
@@ -40,6 +42,7 @@ class OrientationSessionInfolist
                         }),
                     TextEntry::make('representative_name')
                         ->label(__('admin.orientation_sessions.fields.presenter'))
+                        ->extraAttributes(['dir' => 'auto'])
                         ->placeholder(__('admin.orientation_sessions.not_available')),
                     TextEntry::make('status')
                         ->label(__('admin.orientation_sessions.fields.status'))
@@ -51,12 +54,14 @@ class OrientationSessionInfolist
                         }),
                     TextEntry::make('topics')
                         ->label(__('admin.orientation_sessions.fields.topics'))
+                        ->extraAttributes(['dir' => 'auto'])
                         ->state(fn (OrientationSession $record): array => preg_split('/\R/u', $record->topics ?? '') ?: [])
                         ->bulleted()
                         ->placeholder(__('admin.orientation_sessions.not_available'))
                         ->columnSpanFull(),
                     TextEntry::make('session_duration_id')
                         ->label(__('admin.orientation_sessions.fields.duration'))
+                        ->extraAttributes(['dir' => 'auto'])
                         ->state(function (OrientationSession $record): string {
                             $duration = $record->sessionDuration;
 
@@ -70,6 +75,7 @@ class OrientationSessionInfolist
                         }),
                     TextEntry::make('delivery_method_id')
                         ->label(__('admin.orientation_sessions.fields.delivery_method'))
+                        ->extraAttributes(['dir' => 'auto'])
                         ->state(function (OrientationSession $record): string {
                             $method = $record->deliveryMethod;
 
@@ -83,6 +89,7 @@ class OrientationSessionInfolist
                 ->schema([
                     TextEntry::make('submittedBy.name')
                         ->label(__('admin.orientation_sessions.fields.submitted_by'))
+                        ->extraAttributes(['dir' => 'auto'])
                         ->state(function (OrientationSession $record): string {
                             $submitter = $record->submittedBy;
 

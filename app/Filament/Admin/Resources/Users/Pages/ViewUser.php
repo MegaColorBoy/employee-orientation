@@ -17,7 +17,7 @@ class ViewUser extends ViewRecord
         return [
             EditAction::make(),
             ActionGroup::make(UserManagementActions::grouped())
-                ->label('More actions')
+                ->label(__('admin.actions.users.more'))
                 ->icon('heroicon-m-ellipsis-vertical')
                 ->button(),
         ];

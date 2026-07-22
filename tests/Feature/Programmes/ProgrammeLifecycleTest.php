@@ -126,3 +126,12 @@ test('a programme with any orientation session cannot be reverted to draft', fun
 
     expect($programme->refresh()->status)->toBe(ProgrammeStatus::Open);
 });
+
+test('programme lifecycle failures use the active Arabic locale', function () {
+    app()->setLocale('ar');
+    OrientationProgramme::factory()->open()->create();
+    $draft = OrientationProgramme::factory()->create();
+
+    expect(fn () => $this->lifecycle->open($draft, $this->administrator))
+        ->toThrow(DomainException::class, __('admin.exceptions.programmes.already_open'));
+});

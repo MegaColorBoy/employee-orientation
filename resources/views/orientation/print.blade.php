@@ -19,10 +19,10 @@
         .item:nth-child(odd) { border-inline-end: 1px solid #d9e0e9; }
         .item.full { grid-column: 1 / -1; border-inline-end: 0; }
         .item:last-child { border-bottom: 0; }
-        .label { display: block; margin-bottom: .45rem; color: #68798e; font-size: .75rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+        .label { display: block; margin-bottom: .45rem; color: #58697d; font-size: .75rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
         .value { margin: 0; font-size: 1rem; font-weight: 650; line-height: 1.6; }
         .topics { margin: 0; padding-inline-start: 1.3rem; line-height: 1.8; }
-        .actions { display: flex; gap: .75rem; margin: 1.25rem auto 2rem; width: min(52rem, calc(100% - 2rem)); }
+        .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1.25rem auto 2rem; width: min(52rem, calc(100% - 2rem)); }
         .button { display: inline-flex; align-items: center; min-height: 2.7rem; padding: .65rem 1rem; border: 0; border-radius: .5rem; color: #fff; background: #1f497d; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
         .button.secondary { color: #1f497d; border: 1px solid #9bacc0; background: transparent; }
         @media (max-width: 38rem) {
@@ -64,15 +64,15 @@
         <section class="details" aria-label="{{ __('orientation.print.heading') }}">
             <div class="item">
                 <span class="label">{{ __('orientation.print.programme') }}</span>
-                <p class="value">{{ $session->programme->localizedTitle() }}</p>
+                <p class="value"><bdi dir="auto">{{ $session->programme->localizedTitle() }}</bdi></p>
             </div>
             <div class="item">
                 <span class="label">{{ __('orientation.department') }}</span>
-                <p class="value">{{ $session->department->localizedTitle() }}</p>
+                <p class="value"><bdi dir="auto">{{ $session->department->localizedTitle() }}</bdi></p>
             </div>
             <div class="item">
                 <span class="label">{{ __('orientation.form.representative_name') }}</span>
-                <p class="value">{{ $session->representative_name }}</p>
+                <p class="value"><bdi dir="auto">{{ $session->representative_name }}</bdi></p>
             </div>
             <div class="item">
                 <span class="label">{{ __('orientation.print.status') }}</span>
@@ -82,30 +82,30 @@
                 <span class="label">{{ __('orientation.form.topics') }}</span>
                 <ul class="topics">
                     @foreach (preg_split('/\R/u', $session->topics ?? '') ?: [] as $topic)
-                        <li>{{ $topic }}</li>
+                        <li><bdi dir="auto">{{ $topic }}</bdi></li>
                     @endforeach
                 </ul>
             </div>
             <div class="item">
                 <span class="label">{{ __('orientation.form.duration') }}</span>
                 <p class="value">
-                    {{ $session->sessionDuration?->localizedTitle() ?? __('orientation.read_only.not_available') }}
+                    <bdi dir="auto">{{ $session->sessionDuration?->localizedTitle() ?? __('orientation.read_only.not_available') }}</bdi>
                     @if ($session->custom_duration)
-                        ({{ $session->custom_duration }})
+                        (<bdi dir="auto">{{ $session->custom_duration }}</bdi>)
                     @endif
                 </p>
             </div>
             <div class="item">
                 <span class="label">{{ __('orientation.form.delivery_method') }}</span>
-                <p class="value">{{ $session->deliveryMethod?->localizedTitle() ?? __('orientation.read_only.not_available') }}</p>
+                <p class="value"><bdi dir="auto">{{ $session->deliveryMethod?->localizedTitle() ?? __('orientation.read_only.not_available') }}</bdi></p>
             </div>
             <div class="item">
                 <span class="label">{{ __('orientation.read_only.submitted_at') }}</span>
-                <p class="value">{{ $session->submitted_at?->format('Y-m-d H:i') ?? __('orientation.read_only.not_available') }}</p>
+                <p class="value">@if ($session->submitted_at)<bdi dir="ltr">{{ $session->submitted_at->format('Y-m-d H:i') }}</bdi>@else{{ __('orientation.read_only.not_available') }}@endif</p>
             </div>
             <div class="item">
                 <span class="label">{{ __('orientation.read_only.submitted_by') }}</span>
-                <p class="value">{{ $session->submittedBy?->name ?? __('orientation.read_only.not_available') }}</p>
+                <p class="value"><bdi dir="auto">{{ $session->submittedBy?->name ?? __('orientation.read_only.not_available') }}</bdi></p>
             </div>
         </section>
     </main>

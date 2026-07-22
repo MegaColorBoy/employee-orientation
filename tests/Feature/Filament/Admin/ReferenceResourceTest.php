@@ -128,6 +128,22 @@ test('session durations validate minutes and enforce one active custom option', 
         ->assertHasFormErrors(['is_custom']);
 });
 
+test('the custom duration validation message is localized in Arabic', function () {
+    app()->setLocale('ar');
+    SessionDuration::factory()->custom()->create(['is_active' => true]);
+
+    Livewire::test(CreateSessionDuration::class)
+        ->fillForm([
+            'title_en' => 'Another custom duration',
+            'title_ar' => 'مدة مخصصة أخرى',
+            'is_custom' => true,
+            'is_active' => true,
+        ])
+        ->call('create')
+        ->assertHasFormErrors(['is_custom'])
+        ->assertSee(__('admin.validation.one_active_custom_duration'));
+});
+
 test('new ordered reference records append to the current order', function () {
     SessionDuration::factory()->create(['sort_order' => 7]);
     DeliveryMethod::factory()->create(['sort_order' => 4]);

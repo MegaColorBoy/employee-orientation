@@ -2649,15 +2649,15 @@ Test:
 
 ### Phase 11 — Local application completion
 
-- [ ] All local functional tests pass.
-- [ ] All policy tests pass.
-- [ ] All bilingual screens reviewed.
-- [ ] Emails reviewed.
-- [ ] Print views reviewed.
-- [ ] Export reviewed.
-- [ ] Queue failure handling tested.
-- [ ] Local deployment documentation complete.
-- [ ] No business logic depends on OIDC.
+- [x] All local functional tests pass.
+- [x] All policy tests pass.
+- [x] All bilingual screens reviewed.
+- [x] Emails reviewed.
+- [x] Print views reviewed.
+- [x] Export reviewed.
+- [x] Queue failure handling tested.
+- [x] Local deployment documentation complete.
+- [x] No business logic depends on OIDC.
 
 **Exit gate:** The entire application is usable with local authentication.
 

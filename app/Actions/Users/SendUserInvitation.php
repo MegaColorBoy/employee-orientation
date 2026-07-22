@@ -25,36 +25,54 @@ class SendUserInvitation
         private readonly TrustedUrl $url,
     ) {}
 
-    public function handle(User $target, User $actor): User
+    public function invite(User $target, User $actor): User
+    {
+        return $this->send($target, $actor, false);
+    }
+
+    public function resend(User $target, User $actor): User
+    {
+        return $this->send($target, $actor, true);
+    }
+
+    private function send(User $target, User $actor, bool $isResend): User
     {
         Gate::forUser($actor)->authorize('sendInvitation', $target);
 
-        return DB::transaction(function () use ($target, $actor): User {
+        return DB::transaction(function () use ($target, $actor, $isResend): User {
             $user = User::query()->whereKey($target->getKey())->lockForUpdate()->firstOrFail();
             Gate::forUser($actor)->authorize('sendInvitation', $user);
 
             if (! $this->localAuthentication->userIsEligible($user)) {
-                throw new DomainException('Only active users with local login enabled can be invited.');
+                throw new DomainException(__('admin.exceptions.users.invitation_ineligible'));
             }
 
             if ($user->invitation_accepted_at !== null) {
-                throw new DomainException('This user has already accepted an invitation.');
+                throw new DomainException(__('admin.exceptions.users.invitation_accepted'));
+            }
+
+            if (! $isResend && $user->invitation_sent_at !== null) {
+                return $user;
+            }
+
+            if ($isResend && $user->invitation_sent_at === null) {
+                throw new DomainException(__('admin.exceptions.users.invitation_not_sent'));
             }
 
             $roleName = $user->getRoleNames()->first();
             $role = is_string($roleName) ? UserRoleName::tryFrom($roleName) : null;
 
             if (! $role) {
-                throw new DomainException('The user must have an application role before invitation.');
+                throw new DomainException(__('admin.exceptions.users.invitation_role_required'));
             }
 
             if ($role === UserRoleName::DepartmentRepresentative && $user->department_id === null) {
-                throw new DomainException('A department representative must have a department before invitation.');
+                throw new DomainException(__('admin.exceptions.users.invitation_department_required'));
             }
 
-            $isResend = $user->invitation_sent_at !== null;
             $queuedAt = now();
-            $locale = (string) config('app.locale', 'en');
+            $recipientLocale = (string) config('app.locale', 'en');
+            $administratorLocale = app()->getLocale();
             $token = Password::broker(config('fortify.passwords'))->createToken($user);
             $setupUrl = $this->url->route('invitation.password.create', [
                 'token' => $token,
@@ -81,17 +99,17 @@ class SendUserInvitation
             Mail::to($user->email, $user->name)->queue(
                 (new UserInvitationMail(
                     recipientName: $user->name,
-                    roleLabel: $role->label($locale),
-                    departmentLabel: $department instanceof Department ? $department->localizedTitle($locale) : null,
-                    programmeTitle: $programme?->localizedTitle($locale),
-                    submissionDeadline: $this->formatDeadline($programme, $locale),
+                    roleLabel: $role->label($recipientLocale),
+                    departmentLabel: $department instanceof Department ? $department->localizedTitle($recipientLocale) : null,
+                    programmeTitle: $programme?->localizedTitle($recipientLocale),
+                    submissionDeadline: $this->formatDeadline($programme, $recipientLocale),
                     setupUrl: $setupUrl,
                     loginUrl: $this->url->route('login'),
                     expiresInMinutes: (int) config('auth.passwords.'.config('fortify.passwords').'.expire', 60),
                     supportName: $actor->name,
                     supportEmail: $actor->email,
-                    localeCode: $locale,
-                ))->locale($locale),
+                    localeCode: $recipientLocale,
+                ))->locale($recipientLocale),
             );
 
             Mail::to($actor->email, $actor->name)->queue(
@@ -99,11 +117,11 @@ class SendUserInvitation
                     administratorName: $actor->name,
                     recipientName: $user->name,
                     recipientEmail: $user->email,
-                    roleLabel: $role->label($locale),
+                    roleLabel: $role->label($administratorLocale),
                     isResend: $isResend,
-                    queuedAt: $queuedAt->locale($locale)->translatedFormat('M j, Y H:i'),
-                    localeCode: $locale,
-                ))->locale($locale),
+                    queuedAt: $queuedAt->locale($administratorLocale)->translatedFormat('M j, Y H:i'),
+                    localeCode: $administratorLocale,
+                ))->locale($administratorLocale),
             );
 
             return $user->refresh();

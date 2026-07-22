@@ -12,7 +12,7 @@ The application will allow programme administrators to configure orientation pro
 - Do not create Git commits unless explicitly requested.
 - Preserve user changes and review existing code before editing it.
 - Do not run destructive commands such as `migrate:fresh` against the development database without explicit approval.
-- There is no setup script; project initialization is performed manually.
+- A host-oriented Composer `setup` script exists, but the documented Docker initialization remains the supported reproducible setup path.
 - English is the default locale. The representative interface supports session-based English/Arabic switching and RTL presentation.
 
 ## Technology Baseline
@@ -46,8 +46,8 @@ The application will allow programme administrators to configure orientation pro
 phpMyAdmin application credentials:
 
 ```text
-Username: laravel
-Password: secret
+Username: orientation_app
+Password: local-app-only
 Database: orientation_app
 ```
 
@@ -237,11 +237,21 @@ department_representative
 - The open-programme invariant migration was applied to local MySQL, and the local scheduler service is running.
 - Phase 10 exit gate passed with 210 tests and 1,160 assertions, Larastan, Composer/npm audits, Composer/Compose validation, production frontend build, task-file Pint, live header checks, and whitespace validation clean.
 
-### Phase 11: Local Application Completion
+### Phase 11: Local Application Completion (Completed)
 
-- Complete local workflow
-- Accessibility, responsiveness, and localization review
-- End-to-end tests and operational documentation
+- Custom landing, authentication, representative, error, email, print, and administrative surfaces completed accessibility, responsive, English/Arabic, RTL, mixed-direction, focus, validation-announcement, and print-safety reviews.
+- Local and Filament credential paths enforce the same local-authentication eligibility, panel authorization, login timestamps, and audit evidence. Administrators can switch locale from Filament login and the authenticated topbar.
+- All custom Filament resources, tables, filters, actions, validation, notifications, exceptions, and record values are localized and direction-aware.
+- Invitation, submission, and password-reset delivery use encrypted post-commit queue jobs with three attempts, ten-second backoff, captured locale, trusted links, and genuine HTML/plain-text alternatives. Invitation intent is lock-protected and idempotent.
+- Queue exhaustion, encrypted database payloads, failed-job recording, retry recovery, forgetting, and transaction rollback are covered by integration tests without exposing tokens or URLs.
+- Print workflows cover representative, administrator, consolidated, draft/submitted, historical, Arabic, escaping, empty, and print-safe output cases.
+- CSV downloads now require an unexpired relative signature, active authenticated owner, current export permission, CSV format, completed metadata, and required private files. Retention also removes safely aged orphan directories.
+- Fresh Docker deployment now builds PHP 8.4, provisions non-root MySQL application credentials and reference data, and runs app, queue, scheduler, Mailpit, and optional blank Keycloak services with documented health checks.
+- `docs/deployment.md`, `docs/operations.md`, and `docs/security.md` cover local setup, shared deployment validation, queue compatibility, backups, isolated restore validation, approved restoration, application rollback, export recovery, and incident ownership.
+- An integrated local-mode test joins real administrator login, representative creation/invitation/password setup, real representative login, draft/reload/submit/print, queued notification evidence, administrator review/print, roles, audits, and null OIDC identity fields.
+- No current business workflow requires an OIDC binding, provider, claim, or token. Existing nullable identity fields and the optional blank Keycloak profile remain Phase 12 scaffolding.
+- Phase 11 exit gate passed with 263 tests and 1,542 assertions, all policy tests, 136-file Larastan, Composer/npm audits, Composer and default/OIDC Compose validation, production frontend build, changed-file Pint, live health/redirect/Mailpit checks, migration and schedule verification, and whitespace validation clean.
+- Repository-wide Pint still reports only the intentionally preserved `single_line_comment_spacing` issue in the user-owned `AdminPanelProvider.php` comment.
 
 ### Phase 12: Keycloak OIDC
 
@@ -256,7 +266,16 @@ department_representative
 - Claim mapping and entitlement testing
 - Logout, deployment, and rollback procedures
 
-The practical local application, required email queue behavior, and pre-OIDC security baseline are complete through Phase 10.
+The complete local-authentication application and pre-OIDC quality, operations, and security baseline are finished through Phase 11.
+
+## Resume Point
+
+- Phase 11 is complete; no Git commit has been created.
+- The next implementation phase is Phase 12: standards-compliant Keycloak OIDC with authorization-code flow, token validation, identity binding, local/hybrid/OIDC modes, logout, and failure/security coverage.
+- Phase 13 remains Workspace ONE provider configuration, claims/entitlements, staged rollout, production enablement, and rollback.
+- Optional pre-Phase-12 checks are real-browser print/responsive review and external email-client rendering. Replace deployment ownership/escalation placeholders before any shared deployment.
+- Repository-wide Pint reports only the intentionally preserved `single_line_comment_spacing` issue on `//FilamentInfoWidget::class,` in `app/Providers/Filament/AdminPanelProvider.php`.
+- Latest Phase 11 exit gate: 263 tests and 1,542 assertions, 136-file Larastan, dependency audits, frontend build, default/OIDC Compose validation, live health checks, migrations, and schedules passed.
 
 ## Reference Documents
 

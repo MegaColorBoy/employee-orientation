@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\AddSecurityHeaders;
 use App\Http\Middleware\EnforceTrustedHosts;
+use App\Http\Middleware\EnsureExportDownloadIsAuthorized;
 use App\Http\Middleware\ForceHttps;
 use App\Http\Middleware\RequestCorrelationId;
 use App\Http\Middleware\SetLocale;
@@ -42,7 +43,11 @@ return Application::configure(basePath: dirname(__DIR__))
             AddSecurityHeaders::class,
             ForceHttps::class,
         ]);
-        $middleware->web(append: [SetLocale::class, ThrottleSensitiveAuthentication::class]);
+        $middleware->web(append: [
+            SetLocale::class,
+            ThrottleSensitiveAuthentication::class,
+            EnsureExportDownloadIsAuthorized::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->dontReportDuplicates();

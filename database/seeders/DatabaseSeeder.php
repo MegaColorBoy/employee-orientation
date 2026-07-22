@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
             RoleAndPermissionSeeder::class,
             SessionDurationSeeder::class,
             DeliveryMethodSeeder::class,
+            DepartmentSeeder::class,
         ]);
     }
 }

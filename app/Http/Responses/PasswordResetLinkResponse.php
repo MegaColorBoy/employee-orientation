@@ -11,7 +11,7 @@ class PasswordResetLinkResponse implements FailedPasswordResetLinkRequestRespons
 {
     public function toResponse($request): Response
     {
-        $message = 'If an eligible account exists for that email address, a password reset link has been sent.';
+        $message = __('auth.status.reset_link_sent');
 
         return $request->wantsJson()
             ? new JsonResponse(['message' => $message])

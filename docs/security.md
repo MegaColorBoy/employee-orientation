@@ -15,9 +15,16 @@ SESSION_SECURE_COOKIE=true
 SESSION_HTTP_ONLY=true
 SESSION_SAME_SITE=lax
 HSTS_ENABLED=true
+HSTS_MAX_AGE=31536000
+HSTS_INCLUDE_SUBDOMAINS=true
+CONTENT_SECURITY_POLICY="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: blob:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; connect-src 'self'"
 ```
 
-Enable HSTS only after HTTPS and proxy forwarding are verified. Keep application secrets outside source control and restrict access to `.env`, database backups, private exports, queue tables, failed jobs, and logs.
+`HSTS_MAX_AGE` is seconds. `HSTS_INCLUDE_SUBDOMAINS=true` protects every subdomain and must be enabled only when all subdomains are permanently HTTPS-capable; this application does not emit the HSTS preload directive. Enable HSTS only after HTTPS and proxy forwarding are verified. Keep application secrets outside source control and restrict access to `.env`, database backups, private exports, queue tables, failed jobs, and logs.
+
+`.env.example` and Compose defaults are local-only examples. Shared and production environments must generate unique `APP_KEY`, MySQL root/application/Keycloak passwords, and Keycloak bootstrap administrator credentials in an approved secret manager. Do not pass application passwords on command lines, commit `.env`, or reuse local examples. Rotate any value that enters source control, logs, shell history, tickets, or chat, and notify `<SECURITY_PRIVACY_CONTACT>`.
+
+The application connects as the non-root MySQL application user. Keycloak uses a separate database and user. Do not grant either account access to the other's database, and do not configure the application with the MySQL root account. Bind database and administrative ports only to approved interfaces; the supplied Compose bindings are for a developer workstation, not public exposure.
 
 When a reverse proxy is introduced, configure only its actual addresses in `TRUSTED_PROXIES`. Do not trust every proxy by default. `FORCE_HTTPS` redirects direct insecure requests to the trusted `APP_URL`; trusted proxy headers allow Laravel to recognize requests whose TLS connection terminated at the proxy.
 
@@ -39,7 +46,9 @@ The logging processor recursively redacts password, token, authorization, cookie
 
 Application audit events record identifiers, state transitions, and changed field names. They must not record passwords, setup/reset links, tokens, raw session topics, exported rows, or raw OIDC claims.
 
-Queued email payloads are encrypted. Private exports are owner-restricted and automatically pruned according to `EXPORT_RETENTION_DAYS`.
+Queued email payloads are encrypted, including invitation and password-reset jobs that contain temporary credential URLs. Raw `jobs` and `failed_jobs` payloads do not expose those URLs or tokens, but access to both tables remains restricted because payload metadata and failure details are operationally sensitive. Private exports are owner-restricted and automatically pruned according to `EXPORT_RETENTION_DAYS`.
+
+Backups and exported CSV files contain sensitive operational or personal data. Encrypt them at rest and in transit, authorize access by least privilege, record access where required, and apply approved retention. A retention hold must identify owner, reason, scope, and expiry; it must not be implemented by silently disabling scheduler cleanup.
 
 ## Audit Retention
 
@@ -51,7 +60,7 @@ Run before each release:
 
 ```bash
 docker compose exec app composer audit
-npm audit
+docker compose run --rm --no-deps assets npm audit
 ```
 
 Investigate advisories before deployment. Record accepted risks and compensating controls rather than silently ignoring findings.

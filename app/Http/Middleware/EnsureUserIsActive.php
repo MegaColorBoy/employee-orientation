@@ -26,13 +26,13 @@ class EnsureUserIsActive
         $request->session()->regenerateToken();
 
         if ($request->expectsJson()) {
-            return response()->json(['message' => 'Unauthenticated.'], 401);
+            return response()->json(['message' => __('auth.errors.unauthenticated')], 401);
         }
 
         $loginPath = $request->is('admin', 'admin/*') ? '/admin/login' : '/login';
 
         return redirect($loginPath)->withErrors([
-            'login' => 'Your session is no longer available. Please sign in again.',
+            'login' => __('auth.errors.session_unavailable'),
         ]);
     }
 }

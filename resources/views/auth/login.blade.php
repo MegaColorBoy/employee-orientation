@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Sign in | {{ config('app.name') }}</title>
+    <title>{{ __('auth.login.page_title') }} | {{ config('app.name') }}</title>
     <style>
         :root {
             color-scheme: light;
@@ -40,6 +40,19 @@
         .brand {
             width: min(32rem, 100%);
         }
+
+        .language-switch { margin-bottom: 1.5rem; }
+        .language-switch button {
+            width: auto;
+            min-height: 2.5rem;
+            padding: .45rem .9rem;
+            border: 1px solid #81776a;
+            color: #29241e;
+            background: transparent;
+            box-shadow: none;
+            font-size: .85rem;
+        }
+        .language-switch button:hover { color: #fff; background: #8f3f07; transform: none; }
 
         .brand-logo {
             display: block;
@@ -80,7 +93,7 @@
         }
 
         .intro footer {
-            color: #81776a;
+            color: #665d52;
             font-size: .8rem;
         }
 
@@ -88,7 +101,7 @@
             display: flex;
             align-items: center;
             padding: clamp(1.25rem, 4vw, 3rem);
-            border-left: 1px solid rgba(120, 94, 61, .15);
+            border-inline-start: 1px solid rgba(120, 94, 61, .15);
             background: rgba(255, 255, 255, .76);
             backdrop-filter: blur(1rem);
         }
@@ -126,6 +139,19 @@
             font-size: .875rem;
         }
 
+        .status {
+            margin-bottom: 1.25rem;
+            padding: .9rem 1rem;
+            border: 1px solid #bbf7d0;
+            border-radius: .75rem;
+            color: #166534;
+            background: #f0fdf4;
+            font-size: .875rem;
+        }
+
+        .alert ul { margin: 0; padding-inline-start: 1.2rem; }
+        .error { display: block; margin-top: .45rem; color: #991b1b; font-size: .82rem; }
+
         .field {
             margin-bottom: 1.25rem;
         }
@@ -141,7 +167,7 @@
             width: 100%;
             min-height: 3.1rem;
             padding: .75rem .9rem;
-            border: 1px solid #d8d0c4;
+            border: 1px solid #81776a;
             border-radius: .75rem;
             color: #29241e;
             background: #fdfcf9;
@@ -149,11 +175,11 @@
             transition: border-color .15s, box-shadow .15s, background .15s;
         }
 
-        .field input:focus {
+        .field input:focus-visible {
             border-color: #d97706;
-            outline: none;
+            outline: .2rem solid #1f497d;
+            outline-offset: .18rem;
             background: #fff;
-            box-shadow: 0 0 0 .22rem rgba(245, 158, 11, .16);
         }
 
         .remember {
@@ -193,7 +219,12 @@
         }
 
         button:focus-visible {
-            outline: .2rem solid rgba(245, 158, 11, .35);
+            outline: .2rem solid #1f497d;
+            outline-offset: .18rem;
+        }
+
+        a:focus-visible, .remember input:focus-visible {
+            outline: .2rem solid #1f497d;
             outline-offset: .18rem;
         }
 
@@ -216,7 +247,7 @@
             color: #92400e;
             font-size: .85rem;
             font-weight: 700;
-            text-align: right;
+            text-align: end;
             text-underline-offset: .2rem;
         }
 
@@ -238,16 +269,19 @@
                 font-size: clamp(2.8rem, 13vw, 4.5rem);
             }
 
-            .intro-copy > p:last-child,
-            .intro footer {
-                display: none;
-            }
+            .intro-copy > p:last-child { margin-top: 1.25rem; font-size: .95rem; }
+            .intro footer { margin-top: 1.5rem; }
 
             .sign-in-panel {
                 padding: 1rem 1.25rem 2rem;
-                border-left: 0;
+                border-inline-start: 0;
                 background: transparent;
             }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .field input, button { transition: none; }
+            button:hover { transform: none; }
         }
     </style>
 </head>
@@ -255,26 +289,38 @@
     <main class="page">
         <section class="intro" aria-labelledby="page-title">
             <div class="brand">
+                <form class="language-switch" method="POST" action="{{ route('locale.update', app()->getLocale() === 'ar' ? 'en' : 'ar') }}">
+                    @csrf
+                    <button type="submit">{{ __('auth.language') }}</button>
+                </form>
                 <x-moca-logo class="brand-logo" />
             </div>
 
             <div class="intro-copy">
-                <p class="eyebrow">Employee orientation</p>
-                <h1 id="page-title">A confident start begins here.</h1>
-                <p>Access your orientation workspace, coordinate programme details, and help every new colleague feel prepared.</p>
+                <p class="eyebrow">{{ __('auth.login.eyebrow') }}</p>
+                <h1 id="page-title">{{ __('auth.login.heading') }}</h1>
+                <p>{{ __('auth.login.introduction') }}</p>
             </div>
 
-            <footer>Authorized personnel only</footer>
+            <footer>{{ __('auth.login.authorized_only') }}</footer>
         </section>
 
-        <section class="sign-in-panel" aria-label="Sign in form">
+        <section class="sign-in-panel" aria-label="{{ __('auth.login.form_label') }}">
             <div class="card">
-                <h2>Welcome back</h2>
-                <p class="card-subtitle">Enter your account details to continue.</p>
+                <h2>{{ __('auth.login.welcome') }}</h2>
+                <p class="card-subtitle">{{ __('auth.login.subtitle') }}</p>
+
+                @if (session('status'))
+                    <div class="status" role="status">{{ session('status') }}</div>
+                @endif
 
                 @if ($errors->any())
-                    <div class="alert" role="alert">
-                        {{ $errors->first() }}
+                    <div id="validation-errors" class="alert" role="alert" tabindex="-1">
+                        <ul>
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
                     </div>
                 @endif
 
@@ -282,42 +328,50 @@
                     @csrf
 
                     <div class="field">
-                        <label for="login">Username or email address</label>
+                        <label for="login">{{ __('auth.fields.login') }}</label>
                         <input
                             id="login"
                             name="login"
                             type="text"
                             value="{{ old('login') }}"
+                            dir="auto"
                             autocomplete="username"
                             required
                             autofocus
+                            @error('login') aria-invalid="true" aria-describedby="login-error" @enderror
                         >
+                        @error('login') <span id="login-error" class="error">{{ $message }}</span> @enderror
                     </div>
 
                     <div class="field">
-                        <label for="password">Password</label>
+                        <label for="password">{{ __('auth.fields.password') }}</label>
                         <input
                             id="password"
                             name="password"
                             type="password"
                             autocomplete="current-password"
                             required
+                            @error('password') aria-invalid="true" aria-describedby="password-error" @enderror
                         >
+                        @error('password') <span id="password-error" class="error">{{ $message }}</span> @enderror
                     </div>
 
-                    <a class="password-link" href="{{ route('password.request') }}">Forgot your password?</a>
+                    <a class="password-link" href="{{ route('password.request') }}">{{ __('auth.login.forgot_password') }}</a>
 
                     <label class="remember">
                         <input name="remember" type="checkbox" value="1">
-                        <span>Keep me signed in</span>
+                        <span>{{ __('auth.login.remember') }}</span>
                     </label>
 
-                    <button type="submit">Sign in</button>
+                    <button type="submit">{{ __('auth.login.submit') }}</button>
                 </form>
 
-                <p class="admin-link">Programme administrator? <a href="{{ url('/admin/login') }}">Use the admin sign-in</a></p>
+                <p class="admin-link">{{ __('auth.login.administrator_prompt') }} <a href="{{ url('/admin/login') }}">{{ __('auth.login.administrator_link') }}</a></p>
             </div>
         </section>
     </main>
+    @if ($errors->any())
+        <script>document.getElementById('validation-errors')?.focus();</script>
+    @endif
 </body>
 </html>

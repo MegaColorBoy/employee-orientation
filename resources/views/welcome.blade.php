@@ -16,7 +16,7 @@
         .eyebrow { margin: 0 0 1rem; color: #a14b08; font-size: .75rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
         .intro h1 { max-width: 12ch; margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(3rem, 6vw, 5.75rem); font-weight: 500; letter-spacing: -.045em; line-height: .98; }
         .intro-copy > p:last-child { max-width: 37rem; margin: 1.75rem 0 0; color: #6b6257; font-size: 1.05rem; line-height: 1.75; }
-        .intro footer { color: #81776a; font-size: .8rem; }
+        .intro footer { color: #665d52; font-size: .8rem; }
         .access-panel { display: flex; align-items: center; padding: clamp(1.25rem, 4vw, 3rem); border-inline-start: 1px solid rgba(120, 94, 61, .15); background: rgba(255, 255, 255, .76); backdrop-filter: blur(1rem); }
         .card { width: 100%; padding: clamp(1.75rem, 4vw, 3rem); border: 1px solid #e7dfd2; border-radius: 1.5rem; background: #fff; box-shadow: 0 1.5rem 4rem rgba(76, 59, 39, .12); }
         .card-top { display: flex; align-items: start; justify-content: space-between; gap: 1rem; }
@@ -35,13 +35,14 @@
         .access-link::after { font-size: 1.1rem; content: "→"; }
         [dir="rtl"] .access-link::after { content: "←"; }
         .access-link:hover { filter: brightness(.92); transform: translateY(-1px); }
-        .access-link:focus-visible, .language-button:focus-visible { outline: .2rem solid rgba(245, 158, 11, .35); outline-offset: .18rem; }
+        .access-link:focus-visible, .language-button:focus-visible { outline: .2rem solid #1f497d; outline-offset: .18rem; }
         @media (max-width: 54rem) {
             .page { display: block; }
             .intro { min-height: auto; padding: 2rem 1.25rem 1rem; }
             .intro-copy { margin: 4rem 0 1rem; }
             .intro h1 { font-size: clamp(2.8rem, 13vw, 4.5rem); }
-            .intro-copy > p:last-child, .intro footer { display: none; }
+            .intro-copy > p:last-child { margin-top: 1.25rem; font-size: .95rem; }
+            .intro footer { margin-top: 1.5rem; }
             .access-panel { padding: 1rem 1.25rem 2rem; border-inline-start: 0; background: transparent; }
         }
         @media (prefers-reduced-motion: reduce) {

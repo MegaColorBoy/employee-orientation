@@ -48,6 +48,7 @@ test('export pruning rejects invalid retention periods', function () {
 });
 
 test('export metadata is retained when private file deletion fails', function () {
+    config(['exports.disks' => []]);
     $user = User::factory()->create();
     $export = Export::query()->create([
         'file_disk' => 'failing',
@@ -65,8 +66,60 @@ test('export metadata is retained when private file deletion fails', function ()
 
     $this->artisan('orientation-exports:prune')
         ->expectsOutput('Pruned 0 expired export(s).')
-        ->expectsOutput('Failed to prune 1 export(s); metadata was retained for retry.')
+        ->expectsOutput('Failed to prune 1 export item(s); retained for retry.')
         ->assertFailed();
 
     expect($export->fresh())->not->toBeNull();
+});
+
+test('old orphaned export directories are pruned while recent and in-use directories are preserved', function () {
+    Storage::fake('local');
+    $user = User::factory()->create();
+    $inUse = Export::query()->create([
+        'file_disk' => 'local',
+        'file_name' => 'in-use',
+        'exporter' => OrientationSessionExporter::class,
+        'total_rows' => 1,
+        'user_id' => $user->id,
+    ]);
+    $disk = Storage::disk('local');
+    $oldOrphan = 'filament_exports/999999';
+    $recentOrphan = 'filament_exports/999998';
+    $unknownDirectory = 'filament_exports/manual-backup';
+
+    foreach ([$inUse->getFileDirectory(), $oldOrphan, $recentOrphan, $unknownDirectory] as $directory) {
+        $disk->put($directory.'/data.csv', 'test');
+    }
+
+    foreach ([$inUse->getFileDirectory(), $oldOrphan, $unknownDirectory] as $directory) {
+        touch($disk->path($directory.'/data.csv'), now()->subDays(31)->getTimestamp());
+        touch($disk->path($directory), now()->subDays(31)->getTimestamp());
+    }
+
+    $this->artisan('orientation-exports:prune')
+        ->expectsOutput('Pruned 0 expired export(s).')
+        ->expectsOutput('Pruned 1 orphaned export directory(s).')
+        ->assertSuccessful();
+
+    $disk->assertMissing($oldOrphan);
+    $disk->assertExists($recentOrphan.'/data.csv');
+    $disk->assertExists($inUse->getFileDirectory().'/data.csv');
+    $disk->assertExists($unknownDirectory.'/data.csv');
+});
+
+test('orphan metadata scan failures leave directories for retry and fail the command', function () {
+    config(['exports.disks' => ['failing']]);
+    $disk = Mockery::mock(Filesystem::class);
+    $disk->shouldReceive('directoryExists')->with('filament_exports')->once()->andReturnTrue();
+    $disk->shouldReceive('directories')->with('filament_exports')->once()->andReturn(['filament_exports/999999']);
+    $disk->shouldReceive('lastModified')->with('filament_exports/999999')->once()->andReturn(now()->subDays(31)->getTimestamp());
+    $disk->shouldReceive('allFiles')->with('filament_exports/999999')->once()->andReturn([]);
+    $disk->shouldReceive('deleteDirectory')->with('filament_exports/999999')->once()->andReturnFalse();
+    Storage::shouldReceive('disk')->with('failing')->andReturn($disk);
+
+    $this->artisan('orientation-exports:prune')
+        ->expectsOutput('Pruned 0 expired export(s).')
+        ->expectsOutput('Pruned 0 orphaned export directory(s).')
+        ->expectsOutput('Failed to prune 1 export item(s); retained for retry.')
+        ->assertFailed();
 });

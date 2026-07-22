@@ -33,29 +33,32 @@ class DeliveryMethodsTable
             })
             ->columns([
                 TextColumn::make('title_en')
-                    ->label('English title')
+                    ->label(__('admin.tables.common.title_en'))
+                    ->extraCellAttributes(['dir' => 'ltr'])
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('title_ar')
-                    ->label('Arabic title')
+                    ->label(__('admin.tables.common.title_ar'))
+                    ->extraCellAttributes(['dir' => 'rtl'])
                     ->searchable()
                     ->sortable(),
                 IconColumn::make('is_active')
-                    ->label('Active')
+                    ->label(__('admin.tables.common.active'))
                     ->boolean()
                     ->sortable(),
                 TextColumn::make('sort_order')
-                    ->label('Order')
+                    ->label(__('admin.tables.common.order'))
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('updated_at')
+                    ->label(__('admin.tables.common.updated_at'))
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                TernaryFilter::make('is_active')->label('Active'),
-                TrashedFilter::make(),
+                TernaryFilter::make('is_active')->label(__('admin.tables.common.active')),
+                TrashedFilter::make()->label(__('admin.tables.common.trashed')),
             ])
             ->recordActions([
                 EditAction::make(),

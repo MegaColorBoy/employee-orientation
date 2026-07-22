@@ -19,17 +19,17 @@ class ProgrammeLifecycle
 
         return DB::transaction(function () use ($programme, $actor): OrientationProgramme {
             $lockedProgramme = $this->lockProgramme($programme);
-            $this->assertStatus($lockedProgramme, ProgrammeStatus::Draft, 'Only a draft programme can be opened.');
+            $this->assertStatus($lockedProgramme, ProgrammeStatus::Draft, __('admin.exceptions.programmes.open_draft_only'));
 
             $opensAt = $lockedProgramme->getAttribute('submission_opens_at');
             $closesAt = $lockedProgramme->getAttribute('submission_closes_at');
 
             if (! $opensAt instanceof Carbon || ! $closesAt instanceof Carbon) {
-                throw new DomainException('An opening and closing date are required before opening a programme.');
+                throw new DomainException(__('admin.exceptions.programmes.dates_required'));
             }
 
             if ($opensAt->greaterThanOrEqualTo($closesAt)) {
-                throw new DomainException('The submission opening date must be before the closing date.');
+                throw new DomainException(__('admin.exceptions.programmes.invalid_dates'));
             }
 
             $anotherOpenProgrammeExists = OrientationProgramme::query()
@@ -39,7 +39,7 @@ class ProgrammeLifecycle
                 ->exists();
 
             if ($anotherOpenProgrammeExists) {
-                throw new DomainException('Another orientation programme is already open.');
+                throw new DomainException(__('admin.exceptions.programmes.already_open'));
             }
 
             return $this->transition($lockedProgramme, ProgrammeStatus::Open, $actor);
@@ -52,7 +52,7 @@ class ProgrammeLifecycle
 
         return DB::transaction(function () use ($programme, $actor): OrientationProgramme {
             $lockedProgramme = $this->lockProgramme($programme);
-            $this->assertStatus($lockedProgramme, ProgrammeStatus::Open, 'Only an open programme can be closed.');
+            $this->assertStatus($lockedProgramme, ProgrammeStatus::Open, __('admin.exceptions.programmes.close_open_only'));
 
             return $this->transition($lockedProgramme, ProgrammeStatus::Closed, $actor);
         }, 3);
@@ -64,7 +64,7 @@ class ProgrammeLifecycle
 
         return DB::transaction(function () use ($programme, $actor): OrientationProgramme {
             $lockedProgramme = $this->lockProgramme($programme);
-            $this->assertStatus($lockedProgramme, ProgrammeStatus::Open, 'Only an open programme can be reverted to draft.');
+            $this->assertStatus($lockedProgramme, ProgrammeStatus::Open, __('admin.exceptions.programmes.revert_open_only'));
 
             $hasSessions = OrientationSession::withTrashed()
                 ->where('orientation_programme_id', $lockedProgramme->getKey())
@@ -72,7 +72,7 @@ class ProgrammeLifecycle
                 ->exists();
 
             if ($hasSessions) {
-                throw new DomainException('A programme with orientation sessions cannot be reverted to draft.');
+                throw new DomainException(__('admin.exceptions.programmes.revert_has_sessions'));
             }
 
             return $this->transition($lockedProgramme, ProgrammeStatus::Draft, $actor);
@@ -85,7 +85,7 @@ class ProgrammeLifecycle
 
         return DB::transaction(function () use ($programme, $actor): OrientationProgramme {
             $lockedProgramme = $this->lockProgramme($programme);
-            $this->assertStatus($lockedProgramme, ProgrammeStatus::Closed, 'Only a closed programme can be archived.');
+            $this->assertStatus($lockedProgramme, ProgrammeStatus::Closed, __('admin.exceptions.programmes.archive_closed_only'));
 
             return $this->transition($lockedProgramme, ProgrammeStatus::Archived, $actor);
         }, 3);

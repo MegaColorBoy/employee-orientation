@@ -28,7 +28,7 @@ class ResetUserPassword implements ResetsUserPasswords
 
         $validator->after(function ($validator) use ($user): void {
             if (! app(LocalAuthentication::class)->userIsEligible($user)) {
-                $validator->errors()->add('email', 'This password reset request is invalid.');
+                $validator->errors()->add('email', __('auth.errors.invalid_reset_request'));
             }
         });
 

@@ -44,7 +44,7 @@ class InvitationPasswordController extends Controller
             function (User $user, string $password) use ($localAuthentication): void {
                 if (! $localAuthentication->userIsEligible($user) || ! $user->hasPendingInvitation()) {
                     throw ValidationException::withMessages([
-                        'email' => 'This password setup link is invalid or has expired.',
+                        'email' => __('auth.errors.invalid_invitation'),
                     ]);
                 }
 
@@ -65,10 +65,10 @@ class InvitationPasswordController extends Controller
 
         if ($status !== Password::PASSWORD_RESET) {
             throw ValidationException::withMessages([
-                'email' => 'This password setup link is invalid or has expired.',
+                'email' => __('auth.errors.invalid_invitation'),
             ]);
         }
 
-        return redirect()->route('login')->with('status', 'Your password has been set. You can now sign in.');
+        return redirect()->route('login')->with('status', __('auth.status.invitation_password_set'));
     }
 }

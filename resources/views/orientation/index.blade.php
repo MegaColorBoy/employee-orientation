@@ -18,12 +18,13 @@
         .hero-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: .55rem; }
         .ghost-button { padding: .65rem .9rem; border: 1px solid rgba(255, 255, 255, .4); border-radius: .6rem; color: #fff; background: transparent; font: inherit; cursor: pointer; }
         .ghost-button:hover { background: rgba(255, 255, 255, .1); }
+        .ghost-button:focus-visible { border-color: #fff; outline-color: #fff; }
         .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; }
         .card { padding: 1.5rem; border: 1px solid #dde3ec; border-radius: .9rem; background: #fff; box-shadow: 0 .8rem 2rem rgba(31, 73, 125, .07); }
         .card.full { grid-column: 1 / -1; }
-        .label { margin: 0 0 .35rem; color: #6b7a90; font-size: .76rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+        .label { margin: 0 0 .35rem; color: #58677b; font-size: .76rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
         .value { margin: 0; font-size: 1.05rem; font-weight: 650; }
-        .meta { margin: .55rem 0 0; color: #6b7a90; font-size: .88rem; line-height: 1.55; }
+        .meta { margin: .55rem 0 0; color: #58677b; font-size: .88rem; line-height: 1.55; }
         .state { border-inline-start: .35rem solid #4f81bd; }
         .state.warning { border-inline-start-color: #d69e2e; }
         .state.danger { border-inline-start-color: #c0504d; }
@@ -35,19 +36,20 @@
         .field { display: flex; flex-direction: column; gap: .45rem; }
         .field.full { grid-column: 1 / -1; }
         .field label { font-size: .88rem; font-weight: 700; }
-        .control { width: 100%; min-height: 2.85rem; padding: .7rem .85rem; border: 1px solid #c6cfdd; border-radius: .55rem; color: #1c2b40; background: #fbfcfe; font: inherit; }
+        .control { width: 100%; min-height: 2.85rem; padding: .7rem .85rem; border: 1px solid #718097; border-radius: .55rem; color: #1c2b40; background: #fbfcfe; font: inherit; }
         textarea.control { min-height: 7rem; resize: vertical; }
-        .control:focus { border-color: #4f81bd; outline: .18rem solid rgba(79, 129, 189, .2); }
+        .control:focus-visible, button:focus-visible, a:focus-visible { border-color: #1f497d; outline: .18rem solid #1f497d; outline-offset: .15rem; }
         .locked { color: #52647a; background: #edf1f6; }
         .form-footer { display: flex; align-items: center; gap: 1rem; margin-top: 1.4rem; }
         .primary-button { min-height: 2.8rem; padding: .7rem 1.25rem; border: 0; border-radius: .55rem; color: #fff; background: #1f497d; font: inherit; font-weight: 700; }
         .submit-button { min-height: 2.8rem; padding: .7rem 1.25rem; border: 0; border-radius: .55rem; color: #fff; background: #47742f; font: inherit; font-weight: 700; }
         .primary-button:disabled { cursor: not-allowed; opacity: .55; }
-        .step-note { color: #6b7a90; font-size: .84rem; }
+        .step-note { color: #58677b; font-size: .84rem; }
         .alert { margin-top: 1rem; padding: 1rem 1.2rem; border-radius: .7rem; line-height: 1.5; }
         .alert.success { color: #315d20; border: 1px solid #b8d5a6; background: #edf7e8; }
         .alert.danger { color: #842d2b; border: 1px solid #e4b4b2; background: #fbeeed; }
         .error { color: #a53b38; font-size: .82rem; }
+        .custom-duration { display: flex; flex-direction: column; gap: .45rem; }
         .topics-list { margin: .35rem 0 0; padding-inline-start: 1.25rem; line-height: 1.7; }
         [hidden] { display: none !important; }
         @media (max-width: 42rem) {
@@ -91,25 +93,29 @@
             <div class="alert success" role="status">{{ session('status') }}</div>
         @endif
 
-        @if ($errors->has('form'))
+        @if ($errors->has('form') && ! in_array($state, ['ready', 'draft'], true))
             <div class="alert danger" role="alert">{{ $errors->first('form') }}</div>
         @endif
 
         <section class="grid" aria-label="{{ __('orientation.page_title') }}">
             <article class="card">
                 <p class="label">{{ __('orientation.department') }}</p>
-                <p class="value">{{ $department?->localizedTitle() ?? __('orientation.not_assigned') }}</p>
+                <p class="value"><bdi dir="auto">{{ $department?->localizedTitle() ?? __('orientation.not_assigned') }}</bdi></p>
             </article>
 
             <article class="card">
                 <p class="label">{{ __('orientation.open_programme') }}</p>
-                <p class="value">{{ $programme?->localizedTitle() ?? __('orientation.none') }}</p>
+                <p class="value"><bdi dir="auto">{{ $programme?->localizedTitle() ?? __('orientation.none') }}</bdi></p>
                 @if ($programme)
                     <p class="meta">
-                        {{ __('orientation.date_range', [
-                            'opens' => $programme->submission_opens_at?->format('Y-m-d H:i') ?? __('orientation.opening_not_set'),
-                            'closes' => $programme->submission_closes_at?->format('Y-m-d H:i') ?? __('orientation.closing_not_set'),
-                        ]) }}
+                        {!! __('orientation.date_range', [
+                            'opens' => $programme->submission_opens_at
+                                ? '<bdi dir="ltr">'.e($programme->submission_opens_at->format('Y-m-d H:i')).'</bdi>'
+                                : e(__('orientation.opening_not_set')),
+                            'closes' => $programme->submission_closes_at
+                                ? '<bdi dir="ltr">'.e($programme->submission_closes_at->format('Y-m-d H:i')).'</bdi>'
+                                : e(__('orientation.closing_not_set')),
+                        ]) !!}
                     </p>
                 @endif
             </article>
@@ -129,9 +135,11 @@
 
             <article class="card full state {{ $stateContent[0] }}">
                 <h2>{{ __("orientation.states.{$stateContent[1]}") }}</h2>
-                <p>{{ __("orientation.states.{$stateContent[2]}", [
-                    'date' => $programme?->submission_opens_at?->format('Y-m-d H:i'),
-                ]) }}</p>
+                <p>{!! __("orientation.states.{$stateContent[2]}", [
+                    'date' => $programme?->submission_opens_at
+                        ? '<bdi dir="ltr">'.e($programme->submission_opens_at->format('Y-m-d H:i')).'</bdi>'
+                        : '',
+                ]) !!}</p>
             </article>
         </section>
 
@@ -140,26 +148,36 @@
                 <h2 id="session-form-heading">{{ __('orientation.form.heading') }}</h2>
                 <p class="form-hint">{{ __('orientation.form.hint') }}</p>
 
+                @if ($errors->any())
+                    <div id="validation-errors" class="alert danger" role="alert" tabindex="-1">
+                        <ul>
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
                 <form method="POST" action="{{ route('orientation.draft') }}">
                     @csrf
                     <div class="form-grid">
                     <div class="field">
                         <label for="department">{{ __('orientation.department') }}</label>
-                        <input id="department" class="control locked" value="{{ $department->localizedTitle() }}" readonly>
+                        <input id="department" class="control locked" value="{{ $department->localizedTitle() }}" dir="auto" readonly>
                     </div>
                     <div class="field">
                         <label for="representative_name">{{ __('orientation.form.representative_name') }}</label>
-                        <input id="representative_name" name="representative_name" class="control" value="{{ old('representative_name', $session?->representative_name) }}" placeholder="{{ __('orientation.form.representative_placeholder') }}">
-                        @error('representative_name') <span class="error">{{ $message }}</span> @enderror
+                        <input id="representative_name" name="representative_name" class="control" value="{{ old('representative_name', $session?->representative_name) }}" placeholder="{{ __('orientation.form.representative_placeholder') }}" dir="auto" required @error('representative_name') aria-invalid="true" aria-describedby="representative-name-error" @enderror>
+                        @error('representative_name') <span id="representative-name-error" class="error">{{ $message }}</span> @enderror
                     </div>
                     <div class="field full">
                         <label for="topics">{{ __('orientation.form.topics') }}</label>
-                        <textarea id="topics" name="topics" class="control" placeholder="{{ __('orientation.form.topics_placeholder') }}">{{ old('topics', $session?->topics) }}</textarea>
-                        @error('topics') <span class="error">{{ $message }}</span> @enderror
+                        <textarea id="topics" name="topics" class="control" placeholder="{{ __('orientation.form.topics_placeholder') }}" dir="auto" required @error('topics') aria-invalid="true" aria-describedby="topics-error" @enderror>{{ old('topics', $session?->topics) }}</textarea>
+                        @error('topics') <span id="topics-error" class="error">{{ $message }}</span> @enderror
                     </div>
                     <div class="field">
                         <label for="session_duration_id">{{ __('orientation.form.duration') }}</label>
-                        <select id="session_duration_id" name="session_duration_id" class="control">
+                        <select id="session_duration_id" name="session_duration_id" class="control" required @error('session_duration_id') aria-invalid="true" aria-describedby="session-duration-error" @enderror>
                             <option value="">{{ __('orientation.form.choose') }}</option>
                             @foreach ($durations as $duration)
                                 <option
@@ -169,20 +187,23 @@
                                 >{{ $duration->localizedTitle() }}</option>
                             @endforeach
                         </select>
-                        @error('session_duration_id') <span class="error">{{ $message }}</span> @enderror
-                        <input
-                            id="custom_duration"
-                            name="custom_duration"
-                            class="control"
-                            value="{{ old('custom_duration', $session?->custom_duration) }}"
-                            placeholder="{{ __('orientation.form.custom_duration') }}"
-                            hidden
-                        >
-                        @error('custom_duration') <span class="error">{{ $message }}</span> @enderror
+                        @error('session_duration_id') <span id="session-duration-error" class="error">{{ $message }}</span> @enderror
+                        <div id="custom-duration-field" class="custom-duration" hidden>
+                            <label for="custom_duration">{{ __('orientation.form.custom_duration') }}</label>
+                            <input
+                                id="custom_duration"
+                                name="custom_duration"
+                                class="control"
+                                value="{{ old('custom_duration', $session?->custom_duration) }}"
+                                dir="auto"
+                                @error('custom_duration') aria-invalid="true" aria-describedby="custom-duration-error" @enderror
+                            >
+                            @error('custom_duration') <span id="custom-duration-error" class="error">{{ $message }}</span> @enderror
+                        </div>
                     </div>
                     <div class="field">
                         <label for="delivery_method_id">{{ __('orientation.form.delivery_method') }}</label>
-                        <select id="delivery_method_id" name="delivery_method_id" class="control">
+                        <select id="delivery_method_id" name="delivery_method_id" class="control" required @error('delivery_method_id') aria-invalid="true" aria-describedby="delivery-method-error" @enderror>
                             <option value="">{{ __('orientation.form.choose') }}</option>
                             @foreach ($deliveryMethods as $method)
                                 <option value="{{ $method->id }}" @selected((string) old('delivery_method_id', $session?->delivery_method_id) === (string) $method->id)>
@@ -190,12 +211,12 @@
                                 </option>
                             @endforeach
                         </select>
-                        @error('delivery_method_id') <span class="error">{{ $message }}</span> @enderror
+                        @error('delivery_method_id') <span id="delivery-method-error" class="error">{{ $message }}</span> @enderror
                     </div>
                     </div>
 
                     <div class="form-footer">
-                        <button class="primary-button" type="submit">{{ __('orientation.form.save_draft') }}</button>
+                        <button class="primary-button" type="submit" formnovalidate>{{ __('orientation.form.save_draft') }}</button>
                         <button
                             class="submit-button"
                             type="submit"
@@ -214,40 +235,40 @@
                 <div class="form-grid">
                     <div class="field">
                         <span class="label">{{ __('orientation.department') }}</span>
-                        <span class="value">{{ $department->localizedTitle() }}</span>
+                        <span class="value"><bdi dir="auto">{{ $department->localizedTitle() }}</bdi></span>
                     </div>
                     <div class="field">
                         <span class="label">{{ __('orientation.form.representative_name') }}</span>
-                        <span class="value">{{ $session->representative_name }}</span>
+                        <span class="value"><bdi dir="auto">{{ $session->representative_name }}</bdi></span>
                     </div>
                     <div class="field full">
                         <span class="label">{{ __('orientation.form.topics') }}</span>
                         <ul class="topics-list">
                             @foreach (preg_split('/\R/u', $session->topics ?? '') ?: [] as $topic)
-                                <li>{{ $topic }}</li>
+                                <li><bdi dir="auto">{{ $topic }}</bdi></li>
                             @endforeach
                         </ul>
                     </div>
                     <div class="field">
                         <span class="label">{{ __('orientation.form.duration') }}</span>
                         <span class="value">
-                            {{ $session->sessionDuration?->localizedTitle() ?? __('orientation.read_only.not_available') }}
+                            <bdi dir="auto">{{ $session->sessionDuration?->localizedTitle() ?? __('orientation.read_only.not_available') }}</bdi>
                             @if ($session->custom_duration)
-                                ({{ $session->custom_duration }})
+                                (<bdi dir="auto">{{ $session->custom_duration }}</bdi>)
                             @endif
                         </span>
                     </div>
                     <div class="field">
                         <span class="label">{{ __('orientation.form.delivery_method') }}</span>
-                        <span class="value">{{ $session->deliveryMethod?->localizedTitle() ?? __('orientation.read_only.not_available') }}</span>
+                        <span class="value"><bdi dir="auto">{{ $session->deliveryMethod?->localizedTitle() ?? __('orientation.read_only.not_available') }}</bdi></span>
                     </div>
                     <div class="field">
                         <span class="label">{{ __('orientation.read_only.submitted_at') }}</span>
-                        <span class="value">{{ $session->submitted_at?->format('Y-m-d H:i') ?? __('orientation.read_only.not_available') }}</span>
+                        <span class="value">@if ($session->submitted_at)<bdi dir="ltr">{{ $session->submitted_at->format('Y-m-d H:i') }}</bdi>@else{{ __('orientation.read_only.not_available') }}@endif</span>
                     </div>
                     <div class="field">
                         <span class="label">{{ __('orientation.read_only.submitted_by') }}</span>
-                        <span class="value">{{ $session->submittedBy?->name ?? __('orientation.read_only.not_available') }}</span>
+                        <span class="value"><bdi dir="auto">{{ $session->submittedBy?->name ?? __('orientation.read_only.not_available') }}</bdi></span>
                     </div>
                 </div>
                 <div class="form-footer">
@@ -262,15 +283,22 @@
     <script>
         const duration = document.getElementById('session_duration_id');
         const customDuration = document.getElementById('custom_duration');
+        const customDurationField = document.getElementById('custom-duration-field');
 
         function updateCustomDuration() {
-            if (!duration || !customDuration) return;
+            if (!duration || !customDuration || !customDurationField) return;
 
-            customDuration.hidden = duration.selectedOptions[0]?.dataset.custom !== '1';
+            const isCustom = duration.selectedOptions[0]?.dataset.custom === '1';
+
+            customDurationField.hidden = !isCustom;
+            customDuration.required = isCustom;
+            customDuration.setAttribute('aria-required', isCustom ? 'true' : 'false');
         }
 
         duration?.addEventListener('change', updateCustomDuration);
         updateCustomDuration();
+
+        document.getElementById('validation-errors')?.focus();
     </script>
 </body>
 </html>

@@ -55,6 +55,33 @@ function parsedOrientationExport(Export $export): array
     ];
 }
 
+function orientationExportUrl(Export $export, string $format = 'csv'): string
+{
+    return URL::signedRoute('filament.exports.download', [
+        'authGuard' => 'web',
+        'export' => $export,
+        'format' => $format,
+    ], absolute: false);
+}
+
+function downloadableOrientationExport(User $owner): Export
+{
+    $export = Export::query()->create([
+        'completed_at' => now(),
+        'file_disk' => 'local',
+        'file_name' => 'orientation-sessions-test',
+        'exporter' => OrientationSessionExporter::class,
+        'processed_rows' => 1,
+        'successful_rows' => 1,
+        'total_rows' => 1,
+        'user_id' => $owner->id,
+    ]);
+    Storage::disk('local')->put($export->getFileDirectory().'/headers.csv', "Name\n");
+    Storage::disk('local')->put($export->getFileDirectory().'/0000000000000001.csv', "Test\n");
+
+    return $export;
+}
+
 test('an administrator exports the approved CSV schema with safe content', function () {
     $programme = OrientationProgramme::factory()->create(['title_en' => '=Programme']);
     $department = Department::factory()->create(['title_en' => 'People Department']);
@@ -204,11 +231,7 @@ test('only the export owner can use the signed CSV download', function () {
     Livewire::test(ListOrientationSessions::class)
         ->callAction(TestAction::make('export')->table());
     $export = Export::query()->sole();
-    $url = URL::signedRoute('filament.exports.download', [
-        'authGuard' => 'web',
-        'export' => $export,
-        'format' => ExportFormat::Csv,
-    ], absolute: false);
+    $url = orientationExportUrl($export);
 
     $this->actingAs($this->administrator)
         ->get($url)
@@ -221,3 +244,83 @@ test('only the export owner can use the signed CSV download', function () {
         ->get($url)
         ->assertForbidden();
 });
+
+test('export downloads reject unsigned tampered and expired URLs', function () {
+    $export = downloadableOrientationExport($this->administrator);
+
+    $this->get(route('filament.exports.download', [
+        'authGuard' => 'web',
+        'export' => $export,
+        'format' => ExportFormat::Csv,
+    ], absolute: false))->assertForbidden();
+
+    $this->get(str_replace('format=csv', 'format=xlsx', orientationExportUrl($export)))
+        ->assertForbidden();
+
+    $expiredUrl = URL::temporarySignedRoute('filament.exports.download', now()->subMinute(), [
+        'authGuard' => 'web',
+        'export' => $export,
+        'format' => ExportFormat::Csv,
+    ], absolute: false);
+    $this->get($expiredUrl)->assertForbidden();
+});
+
+test('export downloads require an authenticated owner', function () {
+    $export = downloadableOrientationExport($this->administrator);
+    $url = orientationExportUrl($export);
+
+    auth()->logout();
+    $this->get($url)->assertUnauthorized();
+
+    $otherAdministrator = User::factory()->create();
+    $otherAdministrator->assignRole(UserRoleName::ProgrammeAdmin->value);
+    $this->actingAs($otherAdministrator)->get($url)->assertForbidden();
+});
+
+test('export downloads reject deactivated and deleted owners', function (string $state) {
+    $export = downloadableOrientationExport($this->administrator);
+    $url = orientationExportUrl($export);
+
+    if ($state === 'deactivated') {
+        $this->administrator->update(['is_active' => false]);
+    } else {
+        $this->administrator->delete();
+    }
+
+    $this->actingAs($this->administrator)->get($url)->assertForbidden();
+})->with(['deactivated', 'deleted']);
+
+test('export downloads enforce the owners current export permission', function () {
+    $export = downloadableOrientationExport($this->administrator);
+    $url = orientationExportUrl($export);
+    $this->administrator->syncRoles([]);
+    $this->administrator->syncPermissions([
+        PermissionName::AccessAdminPanel->value,
+        PermissionName::ViewAllOrientationSessions->value,
+    ]);
+
+    $this->actingAs($this->administrator)->get($url)->assertForbidden();
+});
+
+test('export downloads only allow the signed CSV format', function () {
+    $export = downloadableOrientationExport($this->administrator);
+
+    $this->get(orientationExportUrl($export, ExportFormat::Xlsx->value))->assertNotFound();
+});
+
+test('export downloads reject incomplete exports', function (array $attributes) {
+    $export = downloadableOrientationExport($this->administrator);
+    $export->update($attributes);
+
+    $this->get(orientationExportUrl($export))->assertNotFound();
+})->with([
+    'not marked complete' => [['completed_at' => null]],
+    'rows still processing' => [['processed_rows' => 0]],
+]);
+
+test('export downloads reject missing required files', function (string $missing) {
+    $export = downloadableOrientationExport($this->administrator);
+    Storage::disk('local')->delete($export->getFileDirectory().'/'.$missing);
+
+    $this->get(orientationExportUrl($export))->assertNotFound();
+})->with(['headers.csv', '0000000000000001.csv']);

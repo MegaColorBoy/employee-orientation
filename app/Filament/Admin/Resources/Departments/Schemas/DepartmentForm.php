@@ -18,6 +18,7 @@ class DepartmentForm
                     TextInput::make('title_en')
                         ->label(__('admin.forms.common.fields.title_en'))
                         ->helperText(__('admin.forms.common.helpers.title_en'))
+                        ->extraInputAttributes(['dir' => 'ltr'])
                         ->required()
                         ->maxLength(255),
                     TextInput::make('title_ar')

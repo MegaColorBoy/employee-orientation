@@ -26,7 +26,7 @@ class EditSessionDuration extends EditRecord
                 ->where('is_active', true)
                 ->exists()) {
             throw ValidationException::withMessages([
-                'data.is_custom' => 'Only one active custom duration is allowed.',
+                'data.is_custom' => __('admin.validation.one_active_custom_duration'),
             ]);
         }
 

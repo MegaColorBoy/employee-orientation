@@ -35,6 +35,9 @@ class InvitationQueuedForAdminMail extends Mailable implements ShouldBeEncrypted
 
     public function content(): Content
     {
-        return new Content(markdown: 'mail.users.invitation-queued-admin');
+        return new Content(
+            markdown: 'mail.users.invitation-queued-admin',
+            text: 'mail-text.users.invitation-queued-admin',
+        );
     }
 }

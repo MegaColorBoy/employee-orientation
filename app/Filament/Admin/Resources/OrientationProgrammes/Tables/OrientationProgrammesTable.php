@@ -21,14 +21,17 @@ class OrientationProgrammesTable
             ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('title_en')
-                    ->label('English title')
+                    ->label(__('admin.tables.common.title_en'))
+                    ->extraCellAttributes(['dir' => 'ltr'])
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('title_ar')
-                    ->label('Arabic title')
+                    ->label(__('admin.tables.common.title_ar'))
+                    ->extraCellAttributes(['dir' => 'rtl'])
                     ->searchable()
                     ->toggleable(),
                 TextColumn::make('status')
+                    ->label(__('admin.tables.programmes.status'))
                     ->badge()
                     ->formatStateUsing(fn (ProgrammeStatus $state): string => $state->label())
                     ->color(fn (ProgrammeStatus $state): string => match ($state) {
@@ -39,24 +42,26 @@ class OrientationProgrammesTable
                     })
                     ->sortable(),
                 TextColumn::make('submission_opens_at')
-                    ->label('Opens')
+                    ->label(__('admin.tables.programmes.opens'))
                     ->dateTime()
                     ->sortable(),
                 TextColumn::make('submission_closes_at')
-                    ->label('Closes')
+                    ->label(__('admin.tables.programmes.closes'))
                     ->dateTime()
                     ->sortable(),
                 TextColumn::make('updated_at')
+                    ->label(__('admin.tables.common.updated_at'))
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('status')
+                    ->label(__('admin.tables.programmes.status'))
                     ->options(collect(ProgrammeStatus::cases())->mapWithKeys(
                         fn (ProgrammeStatus $status): array => [$status->value => $status->label()],
                     )->all()),
-                TrashedFilter::make(),
+                TrashedFilter::make()->label(__('admin.tables.common.trashed')),
             ])
             ->recordActions([
                 ProgrammeLifecycleActions::open(),

@@ -14,6 +14,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class DeliveryMethodResource extends Resource
@@ -23,6 +24,26 @@ class DeliveryMethodResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTruck;
 
     protected static ?string $recordTitleAttribute = 'title_en';
+
+    public static function getNavigationLabel(): string
+    {
+        return __('admin.resources.delivery_methods.plural');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('admin.resources.delivery_methods.singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('admin.resources.delivery_methods.plural');
+    }
+
+    public static function getRecordTitle(?Model $record): ?string
+    {
+        return $record instanceof DeliveryMethod ? $record->localizedTitle() : null;
+    }
 
     public static function form(Schema $schema): Schema
     {

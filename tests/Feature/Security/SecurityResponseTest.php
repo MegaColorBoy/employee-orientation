@@ -78,3 +78,20 @@ test('unexpected production errors show a correlation reference without leaking 
         ->assertHeader('X-Request-ID', 'support-reference-500')
         ->assertHeader('X-Content-Type-Options', 'nosniff');
 });
+
+test('Arabic error pages isolate status and correlation identifiers as ltr data', function () {
+    app()->setLocale('ar');
+    request()->attributes->set('request_id', 'support-reference-500');
+
+    $html = view('errors.layout', [
+        'status' => 500,
+        'title' => __('errors.500.title'),
+        'message' => __('errors.500.message'),
+    ])->render();
+
+    expect($html)
+        ->toContain('<html lang="ar" dir="rtl">')
+        ->toContain('<bdi dir="ltr">500</bdi>')
+        ->toContain('<bdi dir="ltr">support-reference-500</bdi>')
+        ->toContain('حدث خطأ ما');
+});

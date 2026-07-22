@@ -65,7 +65,7 @@ class ChangeUserAccess
             Gate::forUser($actor)->authorize('resetOidcBinding', $user);
 
             if ($user->oidc_issuer === null && $user->oidc_subject === null) {
-                throw new DomainException('This user does not have an OIDC binding.');
+                throw new DomainException(__('admin.exceptions.users.no_oidc_binding'));
             }
 
             $user->forceFill([
@@ -101,7 +101,7 @@ class ChangeUserAccess
     private function applyBoolean(User $user, User $actor, string $attribute, bool $value, string $event): User
     {
         if ((bool) $user->getAttribute($attribute) === $value) {
-            throw new DomainException('The requested account state is already applied.');
+            throw new DomainException(__('admin.exceptions.users.state_already_applied'));
         }
 
         $user->forceFill([
