@@ -9,88 +9,81 @@ use App\Models\User;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\ViewAction;
 use Filament\Resources\Pages\EditRecord;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 class EditUser extends EditRecord
 {
     protected static string $resource = UserResource::class;
 
-    private UserRoleName $selectedRole;
-
-    private ?string $previousRole = null;
-
-    /** @var array<string, array{old: mixed, new: mixed}> */
-    private array $auditableChanges = [];
-
-    protected function mutateFormDataBeforeSave(array $data): array
+    protected function handleRecordUpdate(Model $record, array $data): Model
     {
-        $user = $this->getRecord();
+        $actor = auth()->user();
+        assert($record instanceof User);
+        assert($actor instanceof User);
+        $selectedRole = UserRoleName::from($data['role']);
+        $passwordChanged = filled($data['password'] ?? null);
+        unset($data['role']);
 
-        assert($user instanceof User);
-
-        $this->previousRole = $user->getRoleNames()->first();
-        $this->selectedRole = UserRoleName::from($data['role']);
-        Gate::authorize('assignRole', [$user, $this->selectedRole]);
-
-        if ($this->selectedRole !== UserRoleName::DepartmentRepresentative) {
+        if ($selectedRole !== UserRoleName::DepartmentRepresentative) {
             $data['department_id'] = null;
         }
 
-        unset($data['role']);
+        return DB::transaction(function () use ($record, $actor, $selectedRole, $passwordChanged, $data): User {
+            User::role(UserRoleName::SuperAdmin->value)
+                ->where('is_active', true)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
 
-        foreach (['name', 'username', 'email', 'department_id'] as $attribute) {
-            $newValue = $data[$attribute] ?? null;
-            $oldValue = $user->getAttribute($attribute);
+            $user = User::query()->whereKey($record->getKey())->lockForUpdate()->firstOrFail();
+            Gate::forUser($actor)->authorize('update', $user);
+            Gate::forUser($actor)->authorize('assignRole', [$user, $selectedRole]);
 
-            if ($oldValue !== $newValue) {
-                $this->auditableChanges[$attribute] = ['old' => $oldValue, 'new' => $newValue];
+            $previousRole = $user->getRoleNames()->first();
+            $original = $user->only(['name', 'username', 'email', 'department_id']);
+            $user->fill([...$data, 'updated_by' => $actor->getKey()])->save();
+            $user->syncRoles([$selectedRole->value]);
+
+            $changedFields = collect($original)
+                ->filter(fn (mixed $value, string $attribute): bool => $value !== $user->getAttribute($attribute))
+                ->keys()
+                ->values()
+                ->all();
+
+            if ($previousRole !== $selectedRole->value) {
+                $changedFields[] = 'role';
+
+                activity('users')
+                    ->causedBy($actor)
+                    ->performedOn($user)
+                    ->event('user_role_changed')
+                    ->withProperties(['old' => $previousRole, 'new' => $selectedRole->value])
+                    ->log('User role changed');
             }
-        }
 
-        $data['updated_by'] = auth()->id();
+            if ($passwordChanged) {
+                $changedFields[] = 'password';
 
-        return $data;
-    }
+                activity('users')
+                    ->causedBy($actor)
+                    ->performedOn($user)
+                    ->event('user_password_changed_by_administrator')
+                    ->log('User password changed by administrator');
+            }
 
-    protected function afterSave(): void
-    {
-        $user = $this->getRecord();
+            if ($changedFields !== []) {
+                activity('users')
+                    ->causedBy($actor)
+                    ->performedOn($user)
+                    ->event('user_updated')
+                    ->withProperty('changed_fields', $changedFields)
+                    ->log('User updated');
+            }
 
-        assert($user instanceof User);
-
-        $user->syncRoles([$this->selectedRole->value]);
-
-        $actor = auth()->user();
-
-        if (! $actor instanceof User) {
-            return;
-        }
-
-        if ($this->previousRole !== $this->selectedRole->value) {
-            activity('users')
-                ->causedBy($actor)
-                ->performedOn($user)
-                ->event('user_role_changed')
-                ->withProperties([
-                    'old' => $this->previousRole,
-                    'new' => $this->selectedRole->value,
-                ])
-                ->log('User role changed');
-
-            $this->auditableChanges['role'] = [
-                'old' => $this->previousRole,
-                'new' => $this->selectedRole->value,
-            ];
-        }
-
-        if ($this->auditableChanges !== []) {
-            activity('users')
-                ->causedBy($actor)
-                ->performedOn($user)
-                ->event('user_updated')
-                ->withProperties($this->auditableChanges)
-                ->log('User updated');
-        }
+            return $user->refresh();
+        }, 3);
     }
 
     protected function getHeaderActions(): array

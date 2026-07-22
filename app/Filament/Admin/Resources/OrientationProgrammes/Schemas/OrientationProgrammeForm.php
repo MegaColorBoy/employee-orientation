@@ -14,37 +14,45 @@ class OrientationProgrammeForm
     public static function configure(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Programme details')
+            Section::make(__('admin.forms.programmes.sections.details'))
+                ->description(__('admin.forms.programmes.descriptions.details'))
                 ->schema([
                     TextInput::make('title_en')
-                        ->label('English title')
+                        ->label(__('admin.forms.common.fields.title_en'))
+                        ->helperText(__('admin.forms.common.helpers.title_en'))
                         ->required()
                         ->maxLength(255),
                     TextInput::make('title_ar')
-                        ->label('Arabic title')
+                        ->label(__('admin.forms.common.fields.title_ar'))
+                        ->helperText(__('admin.forms.common.helpers.title_ar'))
                         ->extraInputAttributes(['dir' => 'rtl'])
                         ->required()
                         ->maxLength(255),
                     Select::make('status')
+                        ->label(__('admin.forms.programmes.fields.status'))
+                        ->helperText(__('admin.forms.programmes.helpers.status'))
                         ->options(collect(ProgrammeStatus::cases())->mapWithKeys(
                             fn (ProgrammeStatus $status): array => [$status->value => $status->label()],
                         )->all())
                         ->default(ProgrammeStatus::Draft->value)
                         ->disabled()
-                        ->dehydrated(false),
+                        ->dehydrated(false)
+                        ->columnSpanFull(),
                 ])
                 ->columns(2),
-            Section::make('Submission window')
-                ->description('Both dates may remain empty while drafting, but are required before opening.')
+            Section::make(__('admin.forms.programmes.sections.submission_window'))
+                ->description(__('admin.forms.programmes.descriptions.submission_window'))
                 ->schema([
                     DateTimePicker::make('submission_opens_at')
-                        ->label('Opens at')
+                        ->label(__('admin.forms.programmes.fields.submission_opens_at'))
+                        ->helperText(__('admin.forms.programmes.helpers.submission_opens_at'))
                         ->native(false)
                         ->seconds(false)
                         ->requiredWith('submission_closes_at')
                         ->before('submission_closes_at'),
                     DateTimePicker::make('submission_closes_at')
-                        ->label('Closes at')
+                        ->label(__('admin.forms.programmes.fields.submission_closes_at'))
+                        ->helperText(__('admin.forms.programmes.helpers.submission_closes_at'))
                         ->native(false)
                         ->seconds(false)
                         ->requiredWith('submission_opens_at')

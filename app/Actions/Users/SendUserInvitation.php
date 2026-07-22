@@ -10,6 +10,7 @@ use App\Models\Department;
 use App\Models\OrientationProgramme;
 use App\Models\User;
 use App\Support\LocalAuthentication;
+use App\Support\TrustedUrl;
 use DomainException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +20,10 @@ use Illuminate\Support\Facades\Password;
 
 class SendUserInvitation
 {
-    public function __construct(private readonly LocalAuthentication $localAuthentication) {}
+    public function __construct(
+        private readonly LocalAuthentication $localAuthentication,
+        private readonly TrustedUrl $url,
+    ) {}
 
     public function handle(User $target, User $actor): User
     {
@@ -50,8 +54,9 @@ class SendUserInvitation
 
             $isResend = $user->invitation_sent_at !== null;
             $queuedAt = now();
+            $locale = (string) config('app.locale', 'en');
             $token = Password::broker(config('fortify.passwords'))->createToken($user);
-            $setupUrl = route('invitation.password.create', [
+            $setupUrl = $this->url->route('invitation.password.create', [
                 'token' => $token,
                 'email' => $user->email,
             ]);
@@ -76,16 +81,17 @@ class SendUserInvitation
             Mail::to($user->email, $user->name)->queue(
                 (new UserInvitationMail(
                     recipientName: $user->name,
-                    roleLabel: $role->label(),
-                    departmentLabel: $department instanceof Department ? $department->localizedTitle() : null,
-                    programmeTitle: $programme?->localizedTitle(),
-                    submissionDeadline: $this->formatDeadline($programme),
+                    roleLabel: $role->label($locale),
+                    departmentLabel: $department instanceof Department ? $department->localizedTitle($locale) : null,
+                    programmeTitle: $programme?->localizedTitle($locale),
+                    submissionDeadline: $this->formatDeadline($programme, $locale),
                     setupUrl: $setupUrl,
-                    loginUrl: route('login'),
+                    loginUrl: $this->url->route('login'),
                     expiresInMinutes: (int) config('auth.passwords.'.config('fortify.passwords').'.expire', 60),
                     supportName: $actor->name,
                     supportEmail: $actor->email,
-                ))->locale((string) config('app.locale')),
+                    localeCode: $locale,
+                ))->locale($locale),
             );
 
             Mail::to($actor->email, $actor->name)->queue(
@@ -93,20 +99,23 @@ class SendUserInvitation
                     administratorName: $actor->name,
                     recipientName: $user->name,
                     recipientEmail: $user->email,
-                    roleLabel: $role->label(),
+                    roleLabel: $role->label($locale),
                     isResend: $isResend,
-                    queuedAt: $queuedAt->toDateTimeString(),
-                ))->locale((string) config('app.locale')),
+                    queuedAt: $queuedAt->locale($locale)->translatedFormat('M j, Y H:i'),
+                    localeCode: $locale,
+                ))->locale($locale),
             );
 
             return $user->refresh();
         }, 3);
     }
 
-    private function formatDeadline(?OrientationProgramme $programme): ?string
+    private function formatDeadline(?OrientationProgramme $programme, string $locale): ?string
     {
         $deadline = $programme?->getAttribute('submission_closes_at');
 
-        return $deadline instanceof Carbon ? $deadline->format('M j, Y H:i') : null;
+        return $deadline instanceof Carbon
+            ? $deadline->locale($locale)->translatedFormat('M j, Y H:i')
+            : null;
     }
 }

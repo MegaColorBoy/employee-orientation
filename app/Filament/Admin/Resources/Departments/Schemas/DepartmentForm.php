@@ -12,21 +12,26 @@ class DepartmentForm
     public static function configure(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Department details')
+            Section::make(__('admin.forms.departments.sections.details'))
+                ->description(__('admin.forms.departments.descriptions.details'))
                 ->schema([
                     TextInput::make('title_en')
-                        ->label('English title')
+                        ->label(__('admin.forms.common.fields.title_en'))
+                        ->helperText(__('admin.forms.common.helpers.title_en'))
                         ->required()
                         ->maxLength(255),
                     TextInput::make('title_ar')
-                        ->label('Arabic title')
+                        ->label(__('admin.forms.common.fields.title_ar'))
+                        ->helperText(__('admin.forms.common.helpers.title_ar'))
                         ->extraInputAttributes(['dir' => 'rtl'])
                         ->required()
                         ->maxLength(255),
                     Toggle::make('is_active')
-                        ->label('Active')
+                        ->label(__('admin.forms.common.fields.is_active'))
+                        ->helperText(__('admin.forms.departments.helpers.is_active'))
                         ->default(true)
-                        ->required(),
+                        ->required()
+                        ->columnSpanFull(),
                 ])
                 ->columns(2),
         ]);

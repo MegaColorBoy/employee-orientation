@@ -3,6 +3,7 @@
 namespace App\Filament\Admin\Resources\DeliveryMethods\Tables;
 
 use App\Models\DeliveryMethod;
+use App\Models\User;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\RestoreAction;
@@ -21,6 +22,14 @@ class DeliveryMethodsTable
             ->reorderable('sort_order')
             ->afterReordering(function (array $order): void {
                 DeliveryMethod::query()->whereKey($order)->update(['updated_by' => auth()->id()]);
+
+                if (($actor = auth()->user()) instanceof User) {
+                    activity('delivery_method')
+                        ->causedBy($actor)
+                        ->event('delivery_methods_reordered')
+                        ->withProperty('record_ids', $order)
+                        ->log('Delivery methods reordered');
+                }
             })
             ->columns([
                 TextColumn::make('title_en')

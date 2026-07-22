@@ -30,6 +30,7 @@ test('a representative without a department sees the assignment state', function
     $this->actingAs($user)
         ->get('/orientation')
         ->assertOk()
+        ->assertSee('/images/moca-logo.png', false)
         ->assertSee('Department assignment required');
 });
 

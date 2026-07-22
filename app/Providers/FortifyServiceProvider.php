@@ -10,6 +10,8 @@ use App\Http\Responses\LoginResponse;
 use App\Http\Responses\PasswordResetLinkResponse;
 use App\Models\User;
 use App\Support\LocalAuthentication;
+use App\Support\TrustedUrl;
+use Illuminate\Auth\Notifications\ResetPassword as ResetPasswordNotification;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -39,6 +41,13 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function boot(LocalAuthentication $localAuthentication): void
     {
+        ResetPasswordNotification::createUrlUsing(
+            fn (User $user, string $token): string => app(TrustedUrl::class)->route('password.reset', [
+                'token' => $token,
+                'email' => $user->email,
+            ]),
+        );
+
         Fortify::loginView(function () use ($localAuthentication) {
             abort_unless($localAuthentication->isAvailable(), 404);
 
@@ -104,5 +113,14 @@ class FortifyServiceProvider extends ServiceProvider
                 ($credentialId ?: $request->session()->getId()).'|'.$request->ip()
             );
         });
+
+        RateLimiter::for('password-email', function (Request $request) {
+            $email = Str::lower(trim((string) $request->input('email')));
+
+            return Limit::perMinute(5)->by($email.'|'.$request->ip());
+        });
+
+        RateLimiter::for('password-update', fn (Request $request): Limit => Limit::perMinute(5)->by($request->ip()));
+
     }
 }

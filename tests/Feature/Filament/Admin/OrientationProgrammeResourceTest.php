@@ -63,6 +63,16 @@ test('programme forms validate bilingual titles and date ordering', function () 
         ]);
 });
 
+test('programme forms provide localized lifecycle and submission guidance', function () {
+    app()->setLocale('ar');
+
+    Livewire::test(CreateOrientationProgramme::class)
+        ->assertSee(__('admin.forms.programmes.sections.details'))
+        ->assertSee(__('admin.forms.programmes.helpers.status'))
+        ->assertSee(__('admin.forms.programmes.sections.submission_window'))
+        ->assertSee(__('admin.forms.programmes.descriptions.submission_window'));
+});
+
 test('an administrator can list edit delete and restore a draft programme', function () {
     $programme = OrientationProgramme::factory()->create();
 

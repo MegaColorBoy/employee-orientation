@@ -161,7 +161,7 @@ department_representative
 
 ## Remaining Phases
 
-### Phase 7: Representative Form
+### Phase 7: Representative Form (Completed)
 
 - Step 1 completed: `/orientation` resolves the authenticated representative's department, open programme, submission-window state, and department session.
 - Step 1 completed: missing/inactive departments, no open programme, scheduled/active/elapsed windows, drafts, and submitted sessions have explicit page states.
@@ -174,27 +174,68 @@ department_representative
 - Step 4 completed: submission rechecks programme status/window and department state, requires all final fields and conditional custom duration, prevents repeated transitions, and records a safe audit event.
 - Step 4 completed: submitted sessions display all details in a bilingual read-only view, remain visible after programme closure, and escape topic output.
 - Submission email delivery remains deferred to Phase 9.
-- Remaining: print view and full Phase 7 verification.
+- Step 5 completed: `GET /orientation/print` renders the authenticated representative's own submitted session in a bilingual LTR/RTL browser-print layout.
+- Step 5 completed: drafts and cross-department records are not printable, closed-programme submissions remain available, historical reference labels resolve, and output is escaped.
+- Representative printing is intentionally separate from the programme-wide administrator printing planned for Phase 8.
+- Step 6 completed: representative route registration, the full form lifecycle, authorization boundaries, localization, historical states, and print behavior were reverified.
+- Phase 7 exit gate passed with the full project suite, Larastan, Pint, and whitespace validation clean.
 
 ### Phase 8: Admin Session Management
 
-- Submission listing and filters
-- Reopen action
-- Print and CSV export
-- Authorization tests
+- Step 1 completed: programme and super administrators can access a read-only Filament orientation-session list and detail resource.
+- Step 1 completed: sessions are searchable by bilingual programme/department titles and presenter, and filterable by programme, department, status, and deletion state.
+- Step 1 completed: draft/submitted status labels, nullable submission metadata, escaped topics, and soft-deleted historical relationships display safely in English and Arabic.
+- Step 1 completed: representatives cannot access administrator session management, and `view_all_orientation_sessions` no longer grants generic update authority.
+- Step 2 completed: programme and super administrators can reopen an actionable submitted session from the Filament list or detail page through a confirmed bilingual action.
+- Step 2 completed: reopening is separately policy-authorized, locks programme then session, requires an active submission window, preserves entered details, and clears current submission metadata.
+- Step 2 completed: successful transitions are audited as `orientation_session_reopened`; stale/repeated, deleted, unauthorized, and unavailable-programme transitions do not create events.
+- Reopen email remains optional and out of scope until its recipient and content rules are explicitly approved.
+- Step 3 completed: administrators can open bilingual browser-print views for individual non-deleted draft or submitted sessions from the Filament list and detail pages.
+- Step 3 completed: the programme print action requires an explicit programme, includes submitted sessions by default, and includes drafts only through an explicit option.
+- Step 3 completed: consolidated reports exclude deleted sessions and other programmes, use deterministic department-ID order, preserve historical relationship labels, and escape all session content.
+- Printing uses `view_all_orientation_sessions`; the dedicated export permission remains reserved for CSV export.
+- Step 4 completed: the Filament CSV action exports the current session-table filters, search, deletion scope, and sort through the dedicated `export_orientation_sessions` permission.
+- Step 4 completed: CSV output has a fixed nine-column schema, UTF-8 BOM and localized values, private owner-only downloads, and formula-injection protection on every column.
+- Step 4 completed: exports run synchronously for the bounded programme/department dataset and record `orientation_sessions_exported` metadata without session content.
+- The `exports` migration was applied to the local MySQL database. Export file retention/cleanup must be defined before production.
+- XLSX remains deferred unless separately approved.
+- Step 5 completed: the active-programme dashboard reports active departments, submitted sessions, drafts, not-started departments, and rounded completion percentage from one aggregate query.
+- Step 5 completed: dashboard metrics use the latest open programme and live sessions only, remain available outside the submission window, handle zero active departments, and localize in English and Arabic.
+- Dashboard monitoring follows `view_all_orientation_sessions` and refreshes every 60 seconds.
+- Step 6 completed: administrator session management, reopen, print, export, dashboard metrics, authorization, and localization were reverified.
+- Phase 8 exit gate passed with 177 tests and 961 assertions, Larastan, Pint, dependency audit, route inspection, and whitespace validation clean.
+- Post-Phase 8 usability pass: all editable Filament resource forms now use clearly grouped sections, explicit field labels, contextual guidance, responsive two-column layouts, and English/Arabic translations.
+- User forms separate identity, role assignment, account access, and password settings; department assignment appears only for department representatives.
 
-### Phase 9: Email Queue and Operations
+### Phase 9: Email Queue and Operations (Completed)
 
-- Queued invitation and submission emails
-- Retry, failure, idempotency, and post-commit behavior
+- Active users holding the exact `programme_admin` role receive one queued notification for each successful orientation-session submission transition.
+- Submission emails contain localized programme, department, presenter, submitter, timestamp, and secured Filament record-link snapshots without session topics.
+- Invitation, invitation-confirmation, and submission Mailables render localized English/Arabic HTML and plain text; HTML output uses explicit LTR/RTL direction.
+- Absolute links in queued emails are built from trusted `APP_URL` rather than the incoming request host.
+- Required Mailables dispatch after commit with three attempts and ten-second backoff; all application email queue payloads are encrypted.
+- Locked draft-to-submitted transitions prevent duplicate queueing from repeated browser requests; a reopened and successfully resubmitted session intentionally creates a new notification.
+- Database-queue integration tests verify that submission jobs are absent before commit and discarded on rollback.
+- `docs/operations.md` documents queue health checks, failed-job inspection/retry/removal, stopped-worker recovery, SMTP outages, deployment restarts, duplicate-delivery boundaries, and payload security.
+- Docker and Composer development workers use the same three-attempt, ten-second-backoff policy.
+- Phase 9 exit gate passed with 190 tests and 1,026 assertions, Larastan, Composer validation/audit, task-file Pint, and whitespace validation clean.
 
-### Phase 10: Security, Errors, and Audit
+### Phase 10: Security, Errors, and Audit (Completed)
 
-- Security headers
-- Audit coverage
-- Controlled error handling
-- Sensitive-data filtering
-- Concurrency and edge-case handling
+- All application responses receive CSP, anti-framing, MIME-sniffing, referrer, permissions-policy, and correlation-ID headers; HSTS and HTTPS enforcement are production-configurable.
+- Trusted-host enforcement rejects arbitrary hosts in every environment, trusted proxies require explicit addresses, and generated email/reset links use trusted `APP_URL`.
+- Nginx and PHP version headers are suppressed. Production cookie, proxy, HTTPS, CSP, incident-response, and dependency-review requirements are documented in `docs/security.md`.
+- Controlled bilingual 403/404/419/429/500/503 pages hide technical details and expose only a safe support reference for correlation.
+- Recursive all-channel log filtering redacts structured secrets, bearer credentials, key/value secrets, and exception messages while retaining sanitized trace locations. Sensitive fields are also excluded from validation flash data.
+- Password reset and password update endpoints have dedicated rate limits in addition to existing login and invitation throttles.
+- Programme and reference-data create/update/delete/restore/reorder events are audited with changed field names or record IDs, not changed values. Administrator password changes have a dedicated token-free audit event.
+- User role changes and deletion now lock active super administrators and reauthorize fresh state transactionally, preserving the last-active-super-admin invariant.
+- A nullable unique database guard enforces one open programme across processes; its migration preflights legacy duplicates before DDL and is safe to retry after partial DDL.
+- Session uniqueness conflicts are classified narrowly and return a localized concurrent-change response instead of exposing database errors.
+- All private exports are pruned after 30 days by the running scheduler; metadata is retained when file deletion fails. Activity logs are cleaned weekly with 365-day retention.
+- Direct URL authorization has an explicit guest/representative matrix across administrative resources.
+- The open-programme invariant migration was applied to local MySQL, and the local scheduler service is running.
+- Phase 10 exit gate passed with 210 tests and 1,160 assertions, Larastan, Composer/npm audits, Composer/Compose validation, production frontend build, task-file Pint, live header checks, and whitespace validation clean.
 
 ### Phase 11: Local Application Completion
 
@@ -215,7 +256,7 @@ department_representative
 - Claim mapping and entitlement testing
 - Logout, deployment, and rollback procedures
 
-The practical local MVP target is completion through Phase 8. Email work can be added when invitations and submission notifications become necessary.
+The practical local application, required email queue behavior, and pre-OIDC security baseline are complete through Phase 10.
 
 ## Reference Documents
 

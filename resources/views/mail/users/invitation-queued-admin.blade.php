@@ -1,15 +1,16 @@
 <x-mail::message>
-# Invitation {{ $isResend ? 'requeued' : 'queued' }}
+<div dir="{{ $localeCode === 'ar' ? 'rtl' : 'ltr' }}" style="text-align: {{ $localeCode === 'ar' ? 'right' : 'left' }};">
+<h1>{{ $isResend ? __('mail.invitation_admin.heading_requeued') : __('mail.invitation_admin.heading_queued') }}</h1>
 
-Hello {{ $administratorName }},
+<p>{{ __('mail.invitation_admin.greeting', ['name' => $administratorName]) }}</p>
 
-The invitation for **{{ $recipientName }}** ({{ $recipientEmail }}) has been queued successfully.
+<p>{{ __('mail.invitation_admin.confirmation', ['name' => $recipientName, 'email' => $recipientEmail]) }}</p>
 
-**Role:** {{ $roleLabel }}  
-**Queued at:** {{ $queuedAt }}
+<p><strong>{{ __('mail.invitation_admin.fields.role') }}:</strong> {{ $roleLabel }}</p>
+<p><strong>{{ __('mail.invitation_admin.fields.queued_at') }}:</strong> {{ $queuedAt }}</p>
 
-This confirmation intentionally does not contain the user's password-setup link.
+<p>{{ __('mail.invitation_admin.security_notice') }}</p>
 
-Thanks,<br>
-{{ config('app.name') }}
+<p>{{ __('mail.common.thanks') }}<br>{{ config('app.name') }}</p>
+</div>
 </x-mail::message>

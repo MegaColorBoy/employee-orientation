@@ -2,6 +2,11 @@
 
 namespace App\Providers;
 
+use App\Models\DeliveryMethod;
+use App\Models\Department;
+use App\Models\OrientationProgramme;
+use App\Models\SessionDuration;
+use App\Observers\AdministrativeModelObserver;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +24,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        Department::observe(AdministrativeModelObserver::class);
+        SessionDuration::observe(AdministrativeModelObserver::class);
+        DeliveryMethod::observe(AdministrativeModelObserver::class);
+        OrientationProgramme::observe(AdministrativeModelObserver::class);
     }
 }

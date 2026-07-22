@@ -12,21 +12,26 @@ class DeliveryMethodForm
     public static function configure(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Delivery method details')
+            Section::make(__('admin.forms.delivery_methods.sections.details'))
+                ->description(__('admin.forms.delivery_methods.descriptions.details'))
                 ->schema([
                     TextInput::make('title_en')
-                        ->label('English title')
+                        ->label(__('admin.forms.common.fields.title_en'))
+                        ->helperText(__('admin.forms.common.helpers.title_en'))
                         ->required()
                         ->maxLength(255),
                     TextInput::make('title_ar')
-                        ->label('Arabic title')
+                        ->label(__('admin.forms.common.fields.title_ar'))
+                        ->helperText(__('admin.forms.common.helpers.title_ar'))
                         ->extraInputAttributes(['dir' => 'rtl'])
                         ->required()
                         ->maxLength(255),
                     Toggle::make('is_active')
-                        ->label('Active')
+                        ->label(__('admin.forms.common.fields.is_active'))
+                        ->helperText(__('admin.forms.delivery_methods.helpers.is_active'))
                         ->default(true)
-                        ->required(),
+                        ->required()
+                        ->columnSpanFull(),
                 ])
                 ->columns(2),
         ]);

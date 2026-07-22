@@ -19,6 +19,16 @@ class OrientationProgramme extends Model
     /** @use HasFactory<OrientationProgrammeFactory> */
     use HasFactory, HasLocalizedTitle, SoftDeletes;
 
+    protected static function booted(): void
+    {
+        static::saving(function (OrientationProgramme $programme): void {
+            $programme->setAttribute(
+                'open_slot',
+                $programme->getAttribute('status') === ProgrammeStatus::Open ? true : null,
+            );
+        });
+    }
+
     public function orientationSessions(): HasMany
     {
         return $this->hasMany(OrientationSession::class);
@@ -51,6 +61,7 @@ class OrientationProgramme extends Model
             'submission_opens_at' => 'datetime',
             'submission_closes_at' => 'datetime',
             'status' => ProgrammeStatus::class,
+            'open_slot' => 'boolean',
         ];
     }
 }

@@ -15,6 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
+use Spatie\Activitylog\Models\Activity;
 
 uses(RefreshDatabase::class);
 
@@ -71,6 +72,18 @@ test('the password generator fills both password fields', function () {
         });
 });
 
+test('user forms provide localized identity access and password guidance', function () {
+    app()->setLocale('ar');
+
+    Livewire::test(CreateUser::class)
+        ->assertSee(__('admin.forms.users.sections.identity'))
+        ->assertSee(__('admin.forms.users.sections.access'))
+        ->assertSee(__('admin.forms.users.helpers.role'))
+        ->assertSee(__('admin.forms.users.sections.account_access'))
+        ->assertSee(__('admin.forms.users.sections.password'))
+        ->assertSee(__('admin.forms.users.helpers.password_create'));
+});
+
 test('an administrator can update a representative without replacing the password', function () {
     $user = User::factory()->withDepartment()->create(['password' => Hash::make('existing-password')]);
     $user->assignRole(UserRoleName::DepartmentRepresentative->value);
@@ -87,6 +100,27 @@ test('an administrator can update a representative without replacing the passwor
 
     expect($user->refresh()->name)->toBe('Updated Representative')
         ->and(Hash::check('existing-password', $user->password))->toBeTrue();
+});
+
+test('an administrator password change is explicitly audited without the password', function () {
+    $user = User::factory()->withDepartment()->create(['password' => Hash::make('existing-password')]);
+    $user->assignRole(UserRoleName::DepartmentRepresentative->value);
+
+    Livewire::test(EditUser::class, ['record' => $user->id])
+        ->fillForm([
+            'password' => 'replacement-secure-password',
+            'password_confirmation' => 'replacement-secure-password',
+        ])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $activity = Activity::query()
+        ->where('event', 'user_password_changed_by_administrator')
+        ->sole();
+
+    expect(Hash::check('replacement-secure-password', $user->refresh()->password))->toBeTrue()
+        ->and($activity->causer_id)->toBe($this->superAdmin->id)
+        ->and($activity->properties->toJson())->not->toContain('replacement-secure-password');
 });
 
 test('an administrator can soft delete a representative', function () {

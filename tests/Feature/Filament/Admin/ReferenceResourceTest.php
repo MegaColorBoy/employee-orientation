@@ -65,6 +65,22 @@ test('department titles are required', function () {
         ]);
 });
 
+test('reference forms provide localized guidance', function () {
+    app()->setLocale('ar');
+
+    Livewire::test(CreateDepartment::class)
+        ->assertSee(__('admin.forms.departments.sections.details'))
+        ->assertSee(__('admin.forms.departments.helpers.is_active'));
+
+    Livewire::test(CreateDeliveryMethod::class)
+        ->assertSee(__('admin.forms.delivery_methods.sections.details'))
+        ->assertSee(__('admin.forms.delivery_methods.helpers.is_active'));
+
+    Livewire::test(CreateSessionDuration::class)
+        ->assertSee(__('admin.forms.session_durations.sections.details'))
+        ->assertSee(__('admin.forms.session_durations.helpers.is_custom'));
+});
+
 test('departments can be soft deleted and restored', function () {
     $department = Department::factory()->create();
 

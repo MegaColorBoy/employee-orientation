@@ -18,6 +18,7 @@ beforeEach(function () {
 
 test('an eligible user can request a password reset link', function () {
     Notification::fake();
+    config(['app.url' => 'https://orientation.example.test']);
     $user = User::factory()->create();
 
     $response = $this->from('/forgot-password')->post('/forgot-password', [
@@ -25,7 +26,44 @@ test('an eligible user can request a password reset link', function () {
     ]);
 
     $response->assertRedirect('/forgot-password')->assertSessionHas('status');
-    Notification::assertSentTo($user, ResetPassword::class);
+    Notification::assertSentTo(
+        $user,
+        ResetPassword::class,
+        fn (ResetPassword $notification): bool => str_starts_with(
+            (string) $notification->toMail($user)->actionUrl,
+            'https://orientation.example.test/reset-password/',
+        ),
+    );
+});
+
+test('password reset requests are rate limited', function () {
+    Notification::fake();
+    $user = User::factory()->create();
+
+    foreach (range(1, 5) as $attempt) {
+        $this->from('/forgot-password')->post('/forgot-password', ['email' => $user->email])
+            ->assertRedirect('/forgot-password');
+    }
+
+    $this->post('/forgot-password', ['email' => $user->email])
+        ->assertTooManyRequests();
+});
+
+test('password update attempts are rate limited', function () {
+    $payload = [
+        'email' => 'unknown@example.test',
+        'token' => 'invalid-token',
+        'password' => 'new-secure-password',
+        'password_confirmation' => 'new-secure-password',
+    ];
+
+    foreach (range(1, 5) as $attempt) {
+        $this->from('/reset-password/invalid-token')
+            ->post('/reset-password', $payload)
+            ->assertRedirect('/reset-password/invalid-token');
+    }
+
+    $this->post('/reset-password', $payload)->assertTooManyRequests();
 });
 
 test('password reset requests do not disclose account eligibility', function () {

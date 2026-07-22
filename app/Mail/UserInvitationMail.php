@@ -3,15 +3,20 @@
 namespace App\Mail;
 
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-class UserInvitationMail extends Mailable implements ShouldQueueAfterCommit
+class UserInvitationMail extends Mailable implements ShouldBeEncrypted, ShouldQueueAfterCommit
 {
     use Queueable, SerializesModels;
+
+    public int $tries = 3;
+
+    public int $backoff = 10;
 
     public function __construct(
         public readonly string $recipientName,
@@ -24,11 +29,12 @@ class UserInvitationMail extends Mailable implements ShouldQueueAfterCommit
         public readonly int $expiresInMinutes,
         public readonly string $supportName,
         public readonly string $supportEmail,
+        public readonly string $localeCode,
     ) {}
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Your orientation programme invitation');
+        return new Envelope(subject: __('mail.invitation.subject'));
     }
 
     public function content(): Content

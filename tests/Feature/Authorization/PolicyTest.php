@@ -70,6 +70,8 @@ test('session administration uses dedicated permissions and state', function () 
     $submitted = OrientationSession::factory()->submitted()->create();
 
     expect($this->programmeAdmin->can('viewAny', OrientationSession::class))->toBeTrue()
+        ->and($this->programmeAdmin->can('view', $draft))->toBeTrue()
+        ->and($this->programmeAdmin->can('update', $draft))->toBeFalse()
         ->and($this->programmeAdmin->can('reopen', $draft))->toBeFalse()
         ->and($this->programmeAdmin->can('reopen', $submitted))->toBeTrue()
         ->and($this->programmeAdmin->can('export', OrientationSession::class))->toBeTrue()

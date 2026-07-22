@@ -3,6 +3,7 @@
 namespace App\Filament\Admin\Resources\SessionDurations\Tables;
 
 use App\Models\SessionDuration;
+use App\Models\User;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\RestoreAction;
@@ -21,6 +22,14 @@ class SessionDurationsTable
             ->reorderable('sort_order')
             ->afterReordering(function (array $order): void {
                 SessionDuration::query()->whereKey($order)->update(['updated_by' => auth()->id()]);
+
+                if (($actor = auth()->user()) instanceof User) {
+                    activity('session_duration')
+                        ->causedBy($actor)
+                        ->event('session_durations_reordered')
+                        ->withProperty('record_ids', $order)
+                        ->log('Session durations reordered');
+                }
             })
             ->columns([
                 TextColumn::make('title_en')

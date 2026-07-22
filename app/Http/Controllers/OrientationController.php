@@ -17,6 +17,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class OrientationController extends Controller
@@ -88,6 +89,49 @@ class OrientationController extends Controller
         $submit->handle($user, $data);
 
         return redirect()->route('orientation')->with('status', __('orientation.form.submitted'));
+    }
+
+    public function printView(Request $request): View|RedirectResponse
+    {
+        $user = $request->user();
+        assert($user instanceof User);
+
+        if ($user->department_id === null) {
+            return redirect()->route('orientation')->withErrors([
+                'form' => __('orientation.print.unavailable'),
+            ]);
+        }
+
+        $openProgramme = OrientationProgramme::query()
+            ->where('status', ProgrammeStatus::Open->value)
+            ->latest('id')
+            ->first();
+
+        $sessionQuery = OrientationSession::query()
+            ->where('department_id', $user->department_id)
+            ->where('status', OrientationSessionStatus::Submitted->value)
+            ->with(['programme', 'department', 'sessionDuration', 'deliveryMethod', 'submittedBy']);
+
+        if ($openProgramme) {
+            $session = $sessionQuery
+                ->where('orientation_programme_id', $openProgramme->getKey())
+                ->first();
+        } else {
+            $session = $sessionQuery
+                ->whereHas('programme', fn ($query) => $query->where('status', ProgrammeStatus::Closed->value))
+                ->latest('submitted_at')
+                ->first();
+        }
+
+        if (! $session) {
+            return redirect()->route('orientation')->withErrors([
+                'form' => __('orientation.print.unavailable'),
+            ]);
+        }
+
+        Gate::forUser($user)->authorize('view', $session);
+
+        return view('orientation.print', ['session' => $session]);
     }
 
     private function resolveState(

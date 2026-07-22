@@ -32,7 +32,7 @@ class OrientationSession extends Model
 
     public function programme(): BelongsTo
     {
-        return $this->belongsTo(OrientationProgramme::class, 'orientation_programme_id');
+        return $this->belongsTo(OrientationProgramme::class, 'orientation_programme_id')->withTrashed();
     }
 
     public function department(): BelongsTo

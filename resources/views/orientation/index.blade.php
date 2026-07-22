@@ -9,6 +9,8 @@
         body { margin: 0; color: #1c2b40; background: #f2f4f8; font-family: "Segoe UI", "IBM Plex Sans Arabic", Tahoma, sans-serif; }
         .page { width: min(58rem, calc(100% - 2rem)); margin: 0 auto; padding: 2rem 0 4rem; }
         .hero { padding: clamp(1.75rem, 5vw, 3rem); border-radius: 1rem; color: #fff; background: #1f497d; }
+        .institutional-brand { width: min(100%, 46rem); margin-bottom: 2rem; padding: .65rem 1rem; border-radius: .65rem; background: #fff; }
+        .institutional-brand img { display: block; width: 100%; height: auto; }
         .hero-top { display: flex; align-items: start; justify-content: space-between; gap: 1.5rem; }
         .eyebrow { margin: 0 0 .65rem; color: #c7d5ea; font-size: .75rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
         h1 { max-width: 22ch; margin: 0; font-size: clamp(1.8rem, 4vw, 2.7rem); line-height: 1.12; }
@@ -63,6 +65,9 @@
 <body>
     <main class="page">
         <header class="hero">
+            <div class="institutional-brand">
+                <x-moca-logo />
+            </div>
             <div class="hero-top">
                 <div>
                     <p class="eyebrow">{{ __('orientation.eyebrow') }}</p>
@@ -244,6 +249,11 @@
                         <span class="label">{{ __('orientation.read_only.submitted_by') }}</span>
                         <span class="value">{{ $session->submittedBy?->name ?? __('orientation.read_only.not_available') }}</span>
                     </div>
+                </div>
+                <div class="form-footer">
+                    <a class="primary-button" href="{{ route('orientation.print') }}" style="text-decoration: none; display: inline-flex; align-items: center;">
+                        {{ __('orientation.print.print') }}
+                    </a>
                 </div>
             </section>
         @endif

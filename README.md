@@ -18,6 +18,7 @@ docker compose exec app php artisan migrate
 docker compose exec app php artisan storage:link
 docker compose exec app php artisan make:filament-user --panel=admin
 docker compose up -d queue
+docker compose up -d scheduler
 ```
 
 ## Local URLs
@@ -54,3 +55,9 @@ docker compose --profile oidc up -d
 ## PhpStorm
 
 Configure a Docker Compose PHP CLI interpreter using the `app` service. Set the project path mapping to `/var/www/html` and use the repository's `composer.json` and `phpunit.xml` files.
+
+## Operations
+
+Queue monitoring, failed-job recovery, SMTP outage handling, and deployment restart procedures are documented in [`docs/operations.md`](docs/operations.md).
+
+Production hardening, trusted hosts, secure cookies, CSP compatibility, correlation IDs, sensitive-data handling, and audit retention are documented in [`docs/security.md`](docs/security.md).

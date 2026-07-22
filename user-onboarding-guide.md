@@ -159,7 +159,7 @@ Expected access:
 - Access only to the representative's assigned department workflow.
 - No Filament admin-panel access.
 
-The representative can open `/orientation`, switch between English and Arabic, save incomplete drafts, and submit the completed session for the assigned department while the programme submission window is active. Submitted sessions become read-only and remain available after programme closure. Printing remains under implementation in Phase 7.
+The representative can open `/orientation`, switch between English and Arabic, save incomplete drafts, and submit the completed session for the assigned department while the programme submission window is active. Submitted sessions become read-only, remain available after programme closure, and can be printed from the representative workspace.
 
 ## 10. Account Access Actions
 

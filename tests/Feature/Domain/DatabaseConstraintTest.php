@@ -4,6 +4,7 @@ use App\Models\Department;
 use App\Models\OrientationProgramme;
 use App\Models\OrientationSession;
 use App\Models\User;
+use App\Support\DatabaseException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -18,10 +19,22 @@ test('a department has only one session per programme', function () {
         'department_id' => $department,
     ]);
 
-    expect(fn () => OrientationSession::factory()->create([
-        'orientation_programme_id' => $programme,
-        'department_id' => $department,
-    ]))->toThrow(QueryException::class);
+    try {
+        OrientationSession::factory()->create([
+            'orientation_programme_id' => $programme,
+            'department_id' => $department,
+        ]);
+        $this->fail('Expected the duplicate session constraint to fail.');
+    } catch (QueryException $exception) {
+        expect(DatabaseException::isUniqueViolation($exception, 'orientation_sessions'))->toBeTrue();
+    }
+});
+
+test('only one orientation programme can be open', function () {
+    OrientationProgramme::factory()->open()->create();
+
+    expect(fn () => OrientationProgramme::factory()->open()->create())
+        ->toThrow(QueryException::class);
 });
 
 test('usernames are unique when populated', function () {

@@ -3,6 +3,7 @@
 namespace App\Filament\Admin\Resources\Users\Actions;
 
 use App\Actions\Users\ChangeUserAccess;
+use App\Actions\Users\DeleteUser;
 use App\Actions\Users\SendUserInvitation;
 use App\Models\User;
 use DomainException;
@@ -140,16 +141,14 @@ class UserManagementActions
     public static function delete(): DeleteAction
     {
         return DeleteAction::make()
-            ->after(function (User $record): void {
+            ->using(function (User $record, DeleteUser $delete): bool {
                 $actor = auth()->user();
 
-                if ($actor instanceof User) {
-                    activity('users')
-                        ->causedBy($actor)
-                        ->performedOn($record)
-                        ->event('user_deleted')
-                        ->log('User deleted');
+                if (! $actor instanceof User) {
+                    return false;
                 }
+
+                return $delete->handle($record, $actor);
             });
     }
 

@@ -56,6 +56,16 @@ return [
         'submitted_by' => 'Submitted by',
         'not_available' => 'Not available',
     ],
+    'print' => [
+        'page_title' => 'Orientation session print view',
+        'heading' => 'Department orientation session',
+        'subtitle' => 'Official submitted-session record',
+        'programme' => 'Programme',
+        'status' => 'Submission status',
+        'print' => 'Print',
+        'back' => 'Back to workspace',
+        'unavailable' => 'There is no submitted session available to print.',
+    ],
     'validation' => [
         'submissions_unavailable' => 'The submission window is no longer available. Your draft was not changed.',
         'department_unavailable' => 'Your assigned department is unavailable. Your draft was not changed.',
@@ -68,5 +78,6 @@ return [
         'required' => 'The :attribute field is required for submission.',
         'custom_duration_required' => 'Specify the custom duration before submitting.',
         'already_submitted' => 'This session has already been submitted and is read-only.',
+        'concurrent_change' => 'Another request changed this session at the same time. Refresh the page and review the latest version before trying again.',
     ],
 ];

@@ -29,9 +29,8 @@ class OrientationSessionPolicy
 
     public function update(User $user, OrientationSession $orientationSession): bool
     {
-        return $user->can(PermissionName::ViewAllOrientationSessions->value)
-            || ($this->ownsDepartmentSession($user, $orientationSession)
-                && $this->hasStatus($orientationSession, OrientationSessionStatus::Draft));
+        return $this->ownsDepartmentSession($user, $orientationSession)
+            && $this->hasStatus($orientationSession, OrientationSessionStatus::Draft);
     }
 
     public function delete(User $user, OrientationSession $orientationSession): bool
@@ -57,7 +56,8 @@ class OrientationSessionPolicy
 
     public function reopen(User $user, OrientationSession $orientationSession): bool
     {
-        return $user->can(PermissionName::ReopenOrientationSessions->value)
+        return ! $orientationSession->trashed()
+            && $user->can(PermissionName::ReopenOrientationSessions->value)
             && $this->hasStatus($orientationSession, OrientationSessionStatus::Submitted);
     }
 

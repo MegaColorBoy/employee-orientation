@@ -1,32 +1,36 @@
 <x-mail::message>
-# Welcome, {{ $recipientName }}
+<div dir="{{ $localeCode === 'ar' ? 'rtl' : 'ltr' }}" style="text-align: {{ $localeCode === 'ar' ? 'right' : 'left' }};">
+<h1>{{ __('mail.invitation.heading', ['name' => $recipientName]) }}</h1>
 
-You have been invited to {{ config('app.name') }}.
+<p>{{ __('mail.invitation.introduction', ['application' => config('app.name')]) }}</p>
 
-**Role:** {{ $roleLabel }}
+<p><strong>{{ __('mail.invitation.fields.role') }}:</strong> {{ $roleLabel }}</p>
 
 @if ($departmentLabel)
-**Department:** {{ $departmentLabel }}
+<p><strong>{{ __('mail.invitation.fields.department') }}:</strong> {{ $departmentLabel }}</p>
 @endif
 
 @if ($programmeTitle)
-**Current programme:** {{ $programmeTitle }}
+<p><strong>{{ __('mail.invitation.fields.programme') }}:</strong> {{ $programmeTitle }}</p>
 @endif
 
 @if ($submissionDeadline)
-**Submission deadline:** {{ $submissionDeadline }}
+<p><strong>{{ __('mail.invitation.fields.deadline') }}:</strong> {{ $submissionDeadline }}</p>
 @endif
 
-Use the button below to choose your local password. This link expires in {{ $expiresInMinutes }} minutes.
+<p>{{ __('mail.invitation.setup_instructions', ['minutes' => $expiresInMinutes]) }}</p>
 
 <x-mail::button :url="$setupUrl">
-Set your password
+{{ __('mail.invitation.actions.set_password') }}
 </x-mail::button>
 
-After setting your password, sign in at [{{ $loginUrl }}]({{ $loginUrl }}).
+<p>{!! __('mail.invitation.login_instructions', ['url' => '<a href="'.e($loginUrl).'">'.e($loginUrl).'</a>']) !!}</p>
 
-If you need help, contact {{ $supportName }} at [{{ $supportEmail }}](mailto:{{ $supportEmail }}).
+<p>{!! __('mail.invitation.support', [
+    'name' => e($supportName),
+    'email' => '<a href="mailto:'.e($supportEmail).'">'.e($supportEmail).'</a>',
+]) !!}</p>
 
-Thanks,<br>
-{{ config('app.name') }}
+<p>{{ __('mail.common.thanks') }}<br>{{ config('app.name') }}</p>
+</div>
 </x-mail::message>

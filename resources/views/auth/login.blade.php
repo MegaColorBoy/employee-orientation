@@ -38,24 +38,13 @@
         }
 
         .brand {
-            display: inline-flex;
-            align-items: center;
-            gap: .75rem;
-            font-size: .875rem;
-            font-weight: 750;
-            letter-spacing: .08em;
-            text-transform: uppercase;
+            width: min(32rem, 100%);
         }
 
-        .brand-mark {
-            display: grid;
-            width: 2.5rem;
-            height: 2.5rem;
-            place-items: center;
-            border-radius: .75rem;
-            color: #fff;
-            background: #b45309;
-            box-shadow: 0 .6rem 1.5rem rgba(146, 64, 14, .22);
+        .brand-logo {
+            display: block;
+            width: 100%;
+            height: auto;
         }
 
         .intro-copy {
@@ -266,8 +255,7 @@
     <main class="page">
         <section class="intro" aria-labelledby="page-title">
             <div class="brand">
-                <span class="brand-mark" aria-hidden="true">EO</span>
-                <span>{{ config('app.name') }}</span>
+                <x-moca-logo class="brand-logo" />
             </div>
 
             <div class="intro-copy">

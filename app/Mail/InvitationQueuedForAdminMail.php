@@ -3,15 +3,20 @@
 namespace App\Mail;
 
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-class InvitationQueuedForAdminMail extends Mailable implements ShouldQueueAfterCommit
+class InvitationQueuedForAdminMail extends Mailable implements ShouldBeEncrypted, ShouldQueueAfterCommit
 {
     use Queueable, SerializesModels;
+
+    public int $tries = 3;
+
+    public int $backoff = 10;
 
     public function __construct(
         public readonly string $administratorName,
@@ -20,11 +25,12 @@ class InvitationQueuedForAdminMail extends Mailable implements ShouldQueueAfterC
         public readonly string $roleLabel,
         public readonly bool $isResend,
         public readonly string $queuedAt,
+        public readonly string $localeCode,
     ) {}
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'User invitation queued');
+        return new Envelope(subject: __('mail.invitation_admin.subject'));
     }
 
     public function content(): Content

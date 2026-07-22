@@ -26,17 +26,11 @@
             background: #fff;
             box-shadow: 0 1.5rem 4rem rgba(76, 59, 39, .12);
         }
-        .mark {
-            display: grid;
-            width: 2.75rem;
-            height: 2.75rem;
+        .brand-logo {
+            display: block;
+            width: 100%;
+            height: auto;
             margin-bottom: 2rem;
-            place-items: center;
-            border-radius: .8rem;
-            color: #fff;
-            background: #b45309;
-            font-size: .75rem;
-            font-weight: 800;
         }
         h1 { margin: 0; font-family: Georgia, serif; font-size: 2rem; font-weight: 500; }
         .subtitle { margin: .65rem 0 2rem; color: #756b5f; line-height: 1.55; }
@@ -61,7 +55,7 @@
 </head>
 <body>
     <main>
-        <div class="mark" aria-hidden="true">EO</div>
+        <x-moca-logo class="brand-logo" />
         <h1>{{ $title }}</h1>
         <p class="subtitle">{{ $subtitle }}</p>
 
