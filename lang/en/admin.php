@@ -98,6 +98,26 @@ return [
             ],
             'actions' => ['generate_password' => 'Generate password'],
         ],
+        'presenters' => [
+            'sections' => ['details' => 'Presenter details'],
+            'descriptions' => ['details' => 'Maintain the department-independent presenter catalogue in both supported languages.'],
+            'fields' => [
+                'employee_id' => 'Employee ID',
+                'name_en' => 'English name',
+                'name_ar' => 'Arabic name',
+                'email' => 'Email address',
+            ],
+            'helpers' => [
+                'employee_id' => 'Letters, numbers, hyphens, underscores, and slashes are allowed. IDs are stored in uppercase.',
+                'is_active' => 'Only active presenters can be selected for new submissions.',
+            ],
+        ],
+        'operational_recipients' => [
+            'sections' => ['details' => 'Operational recipient'],
+            'descriptions' => ['details' => 'Operational administrator messages are sent separately to every active address.'],
+            'fields' => ['email' => 'Email address'],
+            'helpers' => ['is_active' => 'Up to 50 active addresses may receive operational messages.'],
+        ],
     ],
     'dashboard' => [
         'heading' => 'Active orientation programme',
@@ -204,6 +224,8 @@ return [
         'session_durations' => ['singular' => 'Session duration', 'plural' => 'Session durations'],
         'programmes' => ['singular' => 'Orientation programme', 'plural' => 'Orientation programmes'],
         'users' => ['singular' => 'User', 'plural' => 'Users'],
+        'presenters' => ['singular' => 'Presenter', 'plural' => 'Presenters'],
+        'operational_recipients' => ['singular' => 'Operational recipient', 'plural' => 'Operational recipients'],
     ],
     'tables' => [
         'common' => [
@@ -239,6 +261,13 @@ return [
             'invitation_queued_at' => 'Invitation queued',
             'invitation_accepted_at' => 'Invitation accepted',
         ],
+        'presenters' => [
+            'employee_id' => 'Employee ID',
+            'name_en' => 'English name',
+            'name_ar' => 'Arabic name',
+            'email' => 'Email address',
+        ],
+        'operational_recipients' => ['email' => 'Email address'],
     ],
     'actions' => [
         'programmes' => [
@@ -262,7 +291,9 @@ return [
     ],
     'validation' => [
         'one_active_custom_duration' => 'Only one active custom duration is allowed.',
+        'operational_recipient_limit' => 'No more than 50 operational recipients may be active.',
     ],
+    'navigation' => ['settings' => 'Settings'],
     'exceptions' => [
         'programmes' => [
             'open_draft_only' => 'Only a draft programme can be opened.',

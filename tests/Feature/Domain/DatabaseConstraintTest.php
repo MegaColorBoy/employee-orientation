@@ -1,8 +1,10 @@
 <?php
 
 use App\Models\Department;
+use App\Models\OperationalRecipient;
 use App\Models\OrientationProgramme;
 use App\Models\OrientationSession;
+use App\Models\Presenter;
 use App\Models\User;
 use App\Support\DatabaseException;
 use Illuminate\Database\QueryException;
@@ -64,4 +66,29 @@ test('deleting an actor does not delete business records', function () {
 
     expect($department->fresh())->not->toBeNull()
         ->and($department->fresh()->created_by)->toBeNull();
+});
+
+test('presenter employee ids and operational recipient addresses are unique', function () {
+    Presenter::factory()->create(['employee_id' => 'EMP-100']);
+    OperationalRecipient::factory()->create(['email' => 'operations@example.test']);
+
+    expect(fn () => Presenter::factory()->create(['employee_id' => 'EMP-100']))
+        ->toThrow(QueryException::class)
+        ->and(fn () => OperationalRecipient::factory()->create(['email' => 'operations@example.test']))
+        ->toThrow(QueryException::class);
+});
+
+test('a presenter can be linked only once to an orientation session', function () {
+    $session = OrientationSession::factory()->create();
+    $presenter = Presenter::factory()->create();
+    $snapshot = [
+        'presenter_employee_id' => $presenter->employee_id,
+        'presenter_name_en' => $presenter->name_en,
+        'presenter_name_ar' => $presenter->name_ar,
+    ];
+
+    $session->presenters()->attach($presenter, $snapshot);
+
+    expect(fn () => $session->presenters()->attach($presenter, $snapshot))
+        ->toThrow(QueryException::class);
 });

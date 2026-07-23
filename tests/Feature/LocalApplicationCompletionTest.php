@@ -9,8 +9,10 @@ use App\Mail\OrientationSessionSubmittedMail;
 use App\Mail\UserInvitationMail;
 use App\Models\DeliveryMethod;
 use App\Models\Department;
+use App\Models\OperationalRecipient;
 use App\Models\OrientationProgramme;
 use App\Models\OrientationSession;
+use App\Models\Presenter;
 use App\Models\SessionDuration;
 use App\Models\User;
 use Database\Seeders\RoleAndPermissionSeeder;
@@ -42,6 +44,10 @@ test('the complete local application workflow retains its operational evidence',
     $programme = OrientationProgramme::factory()->open()->create(['title_en' => '2026 Orientation']);
     $duration = SessionDuration::factory()->create(['title_en' => 'One hour']);
     $deliveryMethod = DeliveryMethod::factory()->create(['title_en' => 'In person']);
+    $presenter = Presenter::factory()->create(['name_en' => 'Amina Presenter']);
+    $operationalRecipient = OperationalRecipient::factory()->create([
+        'email' => 'operations@example.test',
+    ]);
 
     $this->post('/login', [
         'login' => strtoupper($administrator->email),
@@ -98,7 +104,7 @@ test('the complete local application workflow retains its operational evidence',
     $this->assertAuthenticatedAs($representative);
 
     $draft = [
-        'representative_name' => 'Amina Presenter',
+        'presenter_ids' => [$presenter->id],
         'topics' => "Welcome\nWorkplace policies",
         'session_duration_id' => $duration->id,
         'custom_duration' => null,
@@ -110,7 +116,9 @@ test('the complete local application workflow retains its operational evidence',
         ->assertSessionHasNoErrors();
 
     $session = OrientationSession::query()->sole();
-    expect($session->status)->toBe(OrientationSessionStatus::Draft);
+    expect($session->status)->toBe(OrientationSessionStatus::Draft)
+        ->and($session->representative_name)->toBeNull()
+        ->and($session->presenterNames('en'))->toBe('Amina Presenter');
     $this->get('/orientation')
         ->assertOk()
         ->assertSee('Amina Presenter')
@@ -129,8 +137,8 @@ test('the complete local application workflow retains its operational evidence',
         ->assertSee('2026 Orientation')
         ->assertSee('People Department');
 
-    Mail::assertQueued(OrientationSessionSubmittedMail::class, function (OrientationSessionSubmittedMail $mail) use ($administrator, $session): bool {
-        return $mail->hasTo($administrator->email)
+    Mail::assertQueued(OrientationSessionSubmittedMail::class, function (OrientationSessionSubmittedMail $mail) use ($operationalRecipient, $session): bool {
+        return $mail->hasTo($operationalRecipient->email)
             && str_contains($mail->sessionUrl, "/orientation-sessions/{$session->id}");
     });
 

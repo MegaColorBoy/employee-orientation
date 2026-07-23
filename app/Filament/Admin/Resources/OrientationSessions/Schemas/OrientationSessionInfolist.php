@@ -40,9 +40,10 @@ class OrientationSessionInfolist
                                 ? $department->localizedTitle()
                                 : __('admin.orientation_sessions.not_available');
                         }),
-                    TextEntry::make('representative_name')
+                    TextEntry::make('presenters')
                         ->label(__('admin.orientation_sessions.fields.presenter'))
                         ->extraAttributes(['dir' => 'auto'])
+                        ->state(fn (OrientationSession $record): string => $record->presenterNames())
                         ->placeholder(__('admin.orientation_sessions.not_available')),
                     TextEntry::make('status')
                         ->label(__('admin.orientation_sessions.fields.status'))

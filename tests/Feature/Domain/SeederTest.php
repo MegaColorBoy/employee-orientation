@@ -4,10 +4,12 @@ use App\Enums\PermissionName;
 use App\Enums\UserRoleName;
 use App\Models\DeliveryMethod;
 use App\Models\Department;
+use App\Models\Presenter;
 use App\Models\SessionDuration;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DeliveryMethodSeeder;
 use Database\Seeders\DepartmentSeeder;
+use Database\Seeders\PresenterSeeder;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Database\Seeders\SessionDurationSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -24,7 +26,8 @@ test('default database seeding includes all reference data and is idempotent', f
         ->and(Permission::query()->count())->toBe(count(PermissionName::cases()))
         ->and(SessionDuration::query()->count())->toBe(7)
         ->and(DeliveryMethod::query()->count())->toBe(3)
-        ->and(Department::query()->count())->toBe(13);
+        ->and(Department::query()->count())->toBe(13)
+        ->and(Presenter::query()->count())->toBe(5);
 });
 
 test('role and permission seeding is complete and idempotent', function () {
@@ -73,4 +76,18 @@ test('department seeding matches the source form and is idempotent', function ()
             'فريق إدارة المشاريع',
         ])
         ->and($department->fresh()->trashed())->toBeFalse();
+});
+
+test('presenter seeding is idempotent without overwriting managed records', function () {
+    $this->seed(PresenterSeeder::class);
+    $presenter = Presenter::query()->where('employee_id', 'PRES-001')->firstOrFail();
+    $presenter->update(['name_en' => 'Administrator maintained name']);
+    Presenter::query()->where('employee_id', 'PRES-002')->firstOrFail()->delete();
+
+    $this->seed(PresenterSeeder::class);
+
+    expect(Presenter::withTrashed()->count())->toBe(5)
+        ->and($presenter->fresh()->name_en)->toBe('Administrator maintained name')
+        ->and(Presenter::withTrashed()->where('employee_id', 'PRES-002')->firstOrFail()->trashed())->toBeTrue()
+        ->and(Presenter::query()->where('is_active', true)->count())->toBe(4);
 });

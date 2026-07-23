@@ -7,6 +7,7 @@ use App\Filament\Admin\Resources\Users\Pages\ListUsers;
 use App\Mail\InvitationQueuedForAdminMail;
 use App\Mail\UserInvitationMail;
 use App\Models\Department;
+use App\Models\OperationalRecipient;
 use App\Models\User;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Filament\Actions\Testing\TestAction;
@@ -148,6 +149,7 @@ test('a programme administrator sees and manages representatives only', function
 
 test('an administrator can send and resend an invitation from the user table', function () {
     Mail::fake();
+    $recipient = OperationalRecipient::factory()->create();
     $user = User::factory()->withDepartment()->create();
     $user->assignRole(UserRoleName::DepartmentRepresentative->value);
     $component = Livewire::test(ListUsers::class);
@@ -159,7 +161,10 @@ test('an administrator can send and resend an invitation from the user table', f
 
     expect($user->refresh()->hasPendingInvitation())->toBeTrue();
     Mail::assertQueued(UserInvitationMail::class);
-    Mail::assertQueued(InvitationQueuedForAdminMail::class);
+    Mail::assertQueued(
+        InvitationQueuedForAdminMail::class,
+        fn (InvitationQueuedForAdminMail $mail): bool => $mail->hasTo($recipient->email),
+    );
 
     Mail::fake();
     $component
@@ -168,6 +173,10 @@ test('an administrator can send and resend an invitation from the user table', f
         ->assertNotified('Invitation requeued');
 
     Mail::assertQueued(UserInvitationMail::class);
+    Mail::assertQueued(
+        InvitationQueuedForAdminMail::class,
+        fn (InvitationQueuedForAdminMail $mail): bool => $mail->hasTo($recipient->email) && $mail->isResend,
+    );
 });
 
 test('an administrator can use confirmed account access actions', function () {

@@ -8,6 +8,7 @@ use App\Filament\Admin\Resources\OrientationSessions\Pages\ListOrientationSessio
 use App\Models\Department;
 use App\Models\OrientationProgramme;
 use App\Models\OrientationSession;
+use App\Models\Presenter;
 use App\Models\User;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Filament\Actions\Exports\Enums\ExportFormat;
@@ -22,6 +23,18 @@ use Livewire\Livewire;
 use Spatie\Activitylog\Models\Activity;
 
 uses(RefreshDatabase::class);
+
+function attachExportPresenter(OrientationSession $session, array $attributes): Presenter
+{
+    $presenter = Presenter::factory()->create($attributes);
+    $session->presenters()->attach($presenter, [
+        'presenter_employee_id' => $presenter->employee_id,
+        'presenter_name_en' => $presenter->name_en,
+        'presenter_name_ar' => $presenter->name_ar,
+    ]);
+
+    return $presenter;
+}
 
 beforeEach(function () {
     $this->seed(RoleAndPermissionSeeder::class);
@@ -85,13 +98,14 @@ function downloadableOrientationExport(User $owner): Export
 test('an administrator exports the approved CSV schema with safe content', function () {
     $programme = OrientationProgramme::factory()->create(['title_en' => '=Programme']);
     $department = Department::factory()->create(['title_en' => 'People Department']);
-    OrientationSession::factory()->submitted()->create([
+    $session = OrientationSession::factory()->submitted()->create([
         'orientation_programme_id' => $programme->id,
         'department_id' => $department->id,
-        'representative_name' => '+Presenter',
+        'representative_name' => null,
         'topics' => "@Formula\nPolicy, benefits",
         'custom_duration' => '=75 minutes',
     ]);
+    attachExportPresenter($session, ['name_en' => '+Presenter']);
 
     Livewire::test(ListOrientationSessions::class)
         ->assertActionVisible(TestAction::make('export')->table())
@@ -139,8 +153,9 @@ test('exports honor the current programme status and search filters', function (
     $programme = OrientationProgramme::factory()->create();
     $matching = OrientationSession::factory()->submitted()->create([
         'orientation_programme_id' => $programme->id,
-        'representative_name' => 'Matching Presenter',
+        'representative_name' => null,
     ]);
+    attachExportPresenter($matching, ['name_en' => 'Matching Presenter']);
     OrientationSession::factory()->create([
         'orientation_programme_id' => $programme->id,
         'representative_name' => 'Matching Draft',
@@ -159,7 +174,7 @@ test('exports honor the current programme status and search filters', function (
     $csv = parsedOrientationExport($export);
 
     expect($csv['records'])->toHaveCount(1)
-        ->and($csv['records'][0]['Presenter'])->toBe($matching->representative_name);
+        ->and($csv['records'][0]['Presenter'])->toBe('Matching Presenter');
 
     $activity = Activity::query()->where('event', 'orientation_sessions_exported')->sole();
     expect(data_get($activity->properties->all(), 'filters.programme_id'))->toBe($programme->id)
@@ -168,7 +183,7 @@ test('exports honor the current programme status and search filters', function (
         ->and($activity->properties->toArray())->not->toHaveKey('search');
 });
 
-test('the deletion filter controls which sessions are exported', function (bool $filter, array $expected) {
+test('the deletion filter exports legacy presenter fallback values', function (bool $filter, array $expected) {
     $active = OrientationSession::factory()->create(['representative_name' => 'Active Presenter']);
     $deleted = OrientationSession::factory()->create(['representative_name' => 'Deleted Presenter']);
     $deleted->delete();
@@ -191,11 +206,12 @@ test('Arabic exports retain UTF-8 localized headers and values', function () {
     app()->setLocale('ar');
     $programme = OrientationProgramme::factory()->create(['title_ar' => 'البرنامج الإداري']);
     $department = Department::factory()->create(['title_ar' => 'إدارة الاختبار']);
-    OrientationSession::factory()->submitted()->create([
+    $session = OrientationSession::factory()->submitted()->create([
         'orientation_programme_id' => $programme->id,
         'department_id' => $department->id,
-        'representative_name' => 'مقدم الجلسة',
+        'representative_name' => null,
     ]);
+    attachExportPresenter($session, ['name_ar' => 'مقدم الجلسة']);
 
     Livewire::test(ListOrientationSessions::class)
         ->callAction(TestAction::make('export')->table());

@@ -2,7 +2,7 @@
 
 namespace App\Actions\Orientation;
 
-use App\Enums\UserRoleName;
+use App\Actions\OperationalRecipients\ResolveOperationalRecipients;
 use App\Mail\OrientationSessionSubmittedMail;
 use App\Models\Department;
 use App\Models\OrientationProgramme;
@@ -14,7 +14,10 @@ use Illuminate\Support\Facades\Mail;
 
 class QueueOrientationSessionSubmittedMail
 {
-    public function __construct(private TrustedUrl $url) {}
+    public function __construct(
+        private TrustedUrl $url,
+        private ResolveOperationalRecipients $recipients,
+    ) {}
 
     public function handle(
         OrientationSession $session,
@@ -30,23 +33,31 @@ class QueueOrientationSessionSubmittedMail
             'record' => $session->getKey(),
         ]);
 
-        User::role(UserRoleName::ProgrammeAdmin->value)
-            ->where('is_active', true)
-            ->orderBy('id')
-            ->get(['id', 'name', 'email'])
-            ->each(function (User $recipient) use ($session, $submitter, $programme, $department, $locale, $submittedAt, $sessionUrl): void {
-                Mail::to($recipient->email, $recipient->name)->queue(
-                    (new OrientationSessionSubmittedMail(
-                        recipientName: $recipient->name,
-                        programmeTitle: $programme->localizedTitle($locale),
-                        departmentTitle: $department->localizedTitle($locale),
-                        presenterName: (string) $session->getAttribute('representative_name'),
-                        submitterName: $submitter->name,
-                        submittedAt: $submittedAt,
-                        sessionUrl: $sessionUrl,
-                        localeCode: $locale,
-                    ))->locale($locale),
-                );
-            });
+        $recipients = $this->recipients->handle();
+
+        $recipients->each(function ($recipient) use ($session, $submitter, $programme, $department, $locale, $submittedAt, $sessionUrl): void {
+            Mail::to((string) $recipient->getAttribute('email'))->queue(
+                (new OrientationSessionSubmittedMail(
+                    recipientName: __('mail.common.administrator', locale: $locale),
+                    programmeTitle: $programme->localizedTitle($locale),
+                    departmentTitle: $department->localizedTitle($locale),
+                    presenterName: $session->presenterNames($locale),
+                    submitterName: $submitter->name,
+                    submittedAt: $submittedAt,
+                    sessionUrl: $sessionUrl,
+                    localeCode: $locale,
+                ))->locale($locale),
+            );
+        });
+
+        activity('operational_mail')
+            ->causedBy($submitter)
+            ->performedOn($session)
+            ->event('orientation_submission_mail_queued')
+            ->withProperties([
+                'recipient_ids' => $recipients->modelKeys(),
+                'recipient_count' => $recipients->count(),
+            ])
+            ->log('Orientation submission mail queued');
     }
 }

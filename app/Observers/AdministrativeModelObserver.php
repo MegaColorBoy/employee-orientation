@@ -4,7 +4,9 @@ namespace App\Observers;
 
 use App\Models\DeliveryMethod;
 use App\Models\Department;
+use App\Models\OperationalRecipient;
 use App\Models\OrientationProgramme;
+use App\Models\Presenter;
 use App\Models\SessionDuration;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
@@ -52,6 +54,8 @@ class AdministrativeModelObserver
             SessionDuration::class => 'session_duration',
             DeliveryMethod::class => 'delivery_method',
             OrientationProgramme::class => 'orientation_programme',
+            Presenter::class => 'presenter',
+            OperationalRecipient::class => 'operational_recipient',
             default => null,
         };
 

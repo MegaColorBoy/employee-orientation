@@ -1,6 +1,6 @@
 {{ __('mail.submission.heading') }}
 
-{{ __('mail.submission.greeting', ['name' => $recipientName]) }}
+{{ __('mail.submission.greeting') }}
 
 {{ __('mail.submission.introduction') }}
 

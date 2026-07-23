@@ -7,6 +7,7 @@ use App\Models\DeliveryMethod;
 use App\Models\Department;
 use App\Models\OrientationProgramme;
 use App\Models\OrientationSession;
+use App\Models\Presenter;
 use App\Models\SessionDuration;
 use App\Models\User;
 use Database\Seeders\RoleAndPermissionSeeder;
@@ -30,17 +31,23 @@ test('an administrator can reopen a submitted session without changing its detai
     $method = DeliveryMethod::factory()->create();
     $representative = User::factory()->create(['department_id' => $department->id]);
     $submitter = User::factory()->create();
+    $presenter = Presenter::factory()->create(['name_en' => 'Historical Presenter']);
     $session = OrientationSession::factory()->submitted()->create([
         'orientation_programme_id' => $programme->id,
         'department_id' => $department->id,
         'submitted_by_user_id' => $submitter->id,
         'representative_user_id' => $representative->id,
-        'representative_name' => 'Historical Presenter',
+        'representative_name' => null,
         'topics' => "Welcome\nPolicies",
         'session_duration_id' => $duration->id,
         'custom_duration' => '75 minutes',
         'delivery_method_id' => $method->id,
         'created_by' => $representative->id,
+    ]);
+    $session->presenters()->attach($presenter, [
+        'presenter_employee_id' => $presenter->employee_id,
+        'presenter_name_en' => $presenter->name_en,
+        'presenter_name_ar' => $presenter->name_ar,
     ]);
     $createdAt = $session->created_at;
 
@@ -53,7 +60,8 @@ test('an administrator can reopen a submitted session without changing its detai
         ->and($reopened->orientation_programme_id)->toBe($programme->id)
         ->and($reopened->department_id)->toBe($department->id)
         ->and($reopened->representative_user_id)->toBe($representative->id)
-        ->and($reopened->representative_name)->toBe('Historical Presenter')
+        ->and($reopened->representative_name)->toBeNull()
+        ->and($reopened->load('presenters')->presenterNames('en'))->toBe('Historical Presenter')
         ->and($reopened->topics)->toBe("Welcome\nPolicies")
         ->and($reopened->session_duration_id)->toBe($duration->id)
         ->and($reopened->custom_duration)->toBe('75 minutes')
@@ -144,10 +152,16 @@ test('a reopened session returns to the representative correction flow', functio
     $programme = OrientationProgramme::factory()->open()->create();
     $representative = User::factory()->create(['department_id' => Department::factory()]);
     $representative->assignRole(UserRoleName::DepartmentRepresentative->value);
+    $presenter = Presenter::factory()->create(['name_en' => 'Existing Presenter']);
     $session = OrientationSession::factory()->submitted()->create([
         'orientation_programme_id' => $programme->id,
         'department_id' => $representative->department_id,
-        'representative_name' => 'Existing Presenter',
+        'representative_name' => null,
+    ]);
+    $session->presenters()->attach($presenter, [
+        'presenter_employee_id' => $presenter->employee_id,
+        'presenter_name_en' => $presenter->name_en,
+        'presenter_name_ar' => $presenter->name_ar,
     ]);
 
     $this->reopen->handle($session, $this->administrator);

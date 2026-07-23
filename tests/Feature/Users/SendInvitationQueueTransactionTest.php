@@ -2,6 +2,7 @@
 
 use App\Actions\Users\SendUserInvitation;
 use App\Enums\UserRoleName;
+use App\Models\OperationalRecipient;
 use App\Models\User;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Auth\Passwords\PasswordBroker;
@@ -21,6 +22,8 @@ test('invitation mail enters the encrypted database queue only after commit', fu
     $administrator->assignRole(UserRoleName::ProgrammeAdmin->value);
     $representative = User::factory()->withDepartment()->create();
     $representative->assignRole(UserRoleName::DepartmentRepresentative->value);
+    $activeRecipients = OperationalRecipient::factory()->count(2)->create();
+    OperationalRecipient::factory()->create(['is_active' => false]);
     $broker = Mockery::mock(PasswordBroker::class);
     $broker->shouldReceive('createToken')->once()->andReturn('known-sensitive-invitation-token');
     Password::shouldReceive('broker')->once()->andReturn($broker);
@@ -34,7 +37,7 @@ test('invitation mail enters the encrypted database queue only after commit', fu
 
     $payloads = DB::table('jobs')->pluck('payload');
 
-    expect($payloads)->toHaveCount(2);
+    expect($payloads)->toHaveCount(1 + $activeRecipients->count());
     foreach ($payloads as $payload) {
         expect($payload)
             ->not->toContain('known-sensitive-invitation-token')

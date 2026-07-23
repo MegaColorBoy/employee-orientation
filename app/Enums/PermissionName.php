@@ -13,5 +13,6 @@ enum PermissionName: string
     case ReopenOrientationSessions = 'reopen_orientation_sessions';
     case ExportOrientationSessions = 'export_orientation_sessions';
     case ManageOidcBindings = 'manage_oidc_bindings';
+    case ManageOperationalRecipients = 'manage_operational_recipients';
     case SubmitDepartmentOrientationSession = 'submit_department_orientation_session';
 }

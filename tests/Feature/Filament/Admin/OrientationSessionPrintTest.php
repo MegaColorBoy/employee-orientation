@@ -8,6 +8,7 @@ use App\Models\DeliveryMethod;
 use App\Models\Department;
 use App\Models\OrientationProgramme;
 use App\Models\OrientationSession;
+use App\Models\Presenter;
 use App\Models\SessionDuration;
 use App\Models\User;
 use Database\Seeders\RoleAndPermissionSeeder;
@@ -17,6 +18,18 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
+
+function attachAdminPrintPresenter(OrientationSession $session, array $attributes): Presenter
+{
+    $presenter = Presenter::factory()->create($attributes);
+    $session->presenters()->attach($presenter, [
+        'presenter_employee_id' => $presenter->employee_id,
+        'presenter_name_en' => $presenter->name_en,
+        'presenter_name_ar' => $presenter->name_ar,
+    ]);
+
+    return $presenter;
+}
 
 beforeEach(function () {
     $this->seed(RoleAndPermissionSeeder::class);
@@ -58,11 +71,12 @@ test('an administrator can print an individual draft or submitted session', func
     $session = $factory->create([
         'orientation_programme_id' => $programme->id,
         'department_id' => $department->id,
-        'representative_name' => 'Session Presenter',
+        'representative_name' => null,
         'topics' => "Welcome\nPolicies",
         'session_duration_id' => $duration->id,
         'delivery_method_id' => $method->id,
     ]);
+    attachAdminPrintPresenter($session, ['name_en' => 'Session Presenter']);
 
     $this->actingAs($this->administrator)
         ->get(route('admin.orientation-sessions.print', $session))
@@ -89,7 +103,7 @@ test('deleted sessions are not printable through the administrator route', funct
         ->assertNotFound();
 });
 
-test('consolidated printing includes submitted sessions only by default', function () {
+test('legacy consolidated printing includes submitted sessions only by default', function () {
     $programme = OrientationProgramme::factory()->create(['title_en' => 'Selected Programme']);
     $submitted = OrientationSession::factory()->submitted()->create([
         'orientation_programme_id' => $programme->id,
@@ -168,9 +182,10 @@ test('administrator print localizes Arabic and escapes session content', functio
     $session = OrientationSession::factory()->submitted()->create([
         'orientation_programme_id' => $programme->id,
         'department_id' => $department->id,
-        'representative_name' => '<script>presenter</script>',
+        'representative_name' => null,
         'topics' => "<script>alert('x')</script>\nسياسات العمل",
     ]);
+    attachAdminPrintPresenter($session, ['name_ar' => '<script>presenter</script>']);
 
     $this->actingAs($this->administrator)
         ->withSession(['locale' => 'ar'])

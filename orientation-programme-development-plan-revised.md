@@ -225,7 +225,7 @@ Example local endpoints:
 
 ```text
 Application:       http://localhost:8080
-Filament admin:    http://localhost:8080/admin
+Filament admin:    http://localhost:8080/admin by default; configurable through ADMIN_PANEL_PATH
 Mailpit:           http://localhost:8025
 Keycloak admin:    http://keycloak.localhost:8081/admin
 ```
@@ -829,7 +829,7 @@ orientation_programme_id
 department_id
 submitted_by_user_id nullable
 representative_user_id nullable
-representative_name
+representative_name nullable (legacy fallback only)
 topics
 session_duration_id
 custom_duration nullable
@@ -842,6 +842,8 @@ created_at
 updated_at
 deleted_at
 ```
+
+New sessions use a department-independent `presenters` catalogue and an `orientation_session_presenter` pivot. The pivot stores presenter employee ID and English/Arabic name snapshots. Drafts allow zero to ten presenters; submission requires one to ten active presenters. New requests do not write either legacy representative field.
 
 Statuses:
 

@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ __('auth.login.page_title') }} | {{ config('app.name') }}</title>
+    <x-sweet-alert-assets />
     <style>
         :root {
             color-scheme: light;
@@ -310,20 +311,6 @@
                 <h2>{{ __('auth.login.welcome') }}</h2>
                 <p class="card-subtitle">{{ __('auth.login.subtitle') }}</p>
 
-                @if (session('status'))
-                    <div class="status" role="status">{{ session('status') }}</div>
-                @endif
-
-                @if ($errors->any())
-                    <div id="validation-errors" class="alert" role="alert" tabindex="-1">
-                        <ul>
-                            @foreach ($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
-
                 <form method="POST" action="{{ route('login.store') }}">
                     @csrf
 
@@ -366,12 +353,10 @@
                     <button type="submit">{{ __('auth.login.submit') }}</button>
                 </form>
 
-                <p class="admin-link">{{ __('auth.login.administrator_prompt') }} <a href="{{ url('/admin/login') }}">{{ __('auth.login.administrator_link') }}</a></p>
+                <p class="admin-link">{{ __('auth.login.administrator_prompt') }} <a href="{{ route('filament.admin.auth.login') }}">{{ __('auth.login.administrator_link') }}</a></p>
             </div>
         </section>
     </main>
-    @if ($errors->any())
-        <script>document.getElementById('validation-errors')?.focus();</script>
-    @endif
+    <x-sweet-alerts :status="session('status')" :messages="$errors->all()" />
 </body>
 </html>

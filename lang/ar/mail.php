@@ -2,6 +2,7 @@
 
 return [
     'common' => [
+        'administrator' => 'المسؤول',
         'thanks' => 'مع التحية،',
         'footer' => '© :year :application. جميع الحقوق محفوظة.',
     ],
@@ -37,7 +38,7 @@ return [
         'subject' => 'تمت إضافة دعوة المستخدم إلى قائمة الانتظار',
         'heading_queued' => 'تمت إضافة الدعوة إلى قائمة الانتظار',
         'heading_requeued' => 'تمت إعادة إضافة الدعوة إلى قائمة الانتظار',
-        'greeting' => 'مرحباً :name،',
+        'greeting' => 'مرحباً،',
         'confirmation' => 'تمت إضافة دعوة :name (:email) إلى قائمة الانتظار بنجاح.',
         'fields' => [
             'role' => 'الدور',
@@ -48,7 +49,7 @@ return [
     'submission' => [
         'subject' => 'تم تقديم جلسة تعريف',
         'heading' => 'تم تقديم جلسة تعريف',
-        'greeting' => 'مرحباً :name،',
+        'greeting' => 'مرحباً،',
         'introduction' => 'قدمت إحدى الإدارات جلسة التعريف الخاصة بها للمراجعة.',
         'fields' => [
             'programme' => 'البرنامج',

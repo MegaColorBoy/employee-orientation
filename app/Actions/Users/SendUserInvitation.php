@@ -2,6 +2,7 @@
 
 namespace App\Actions\Users;
 
+use App\Actions\OperationalRecipients\ResolveOperationalRecipients;
 use App\Enums\ProgrammeStatus;
 use App\Enums\UserRoleName;
 use App\Mail\InvitationQueuedForAdminMail;
@@ -23,6 +24,7 @@ class SendUserInvitation
     public function __construct(
         private readonly LocalAuthentication $localAuthentication,
         private readonly TrustedUrl $url,
+        private readonly ResolveOperationalRecipients $operationalRecipients,
     ) {}
 
     public function invite(User $target, User $actor): User
@@ -72,7 +74,7 @@ class SendUserInvitation
 
             $queuedAt = now();
             $recipientLocale = (string) config('app.locale', 'en');
-            $administratorLocale = app()->getLocale();
+            $administratorLocale = (string) config('app.locale', 'en');
             $token = Password::broker(config('fortify.passwords'))->createToken($user);
             $setupUrl = $this->url->route('invitation.password.create', [
                 'token' => $token,
@@ -112,17 +114,29 @@ class SendUserInvitation
                 ))->locale($recipientLocale),
             );
 
-            Mail::to($actor->email, $actor->name)->queue(
-                (new InvitationQueuedForAdminMail(
-                    administratorName: $actor->name,
+            $operationalRecipients = $this->operationalRecipients->handle();
+
+            $operationalRecipients->each(function ($recipient) use ($user, $role, $administratorLocale, $isResend, $queuedAt): void {
+                Mail::to((string) $recipient->getAttribute('email'))->queue(new InvitationQueuedForAdminMail(
+                    administratorName: __('mail.common.administrator', locale: $administratorLocale),
                     recipientName: $user->name,
                     recipientEmail: $user->email,
                     roleLabel: $role->label($administratorLocale),
                     isResend: $isResend,
                     queuedAt: $queuedAt->locale($administratorLocale)->translatedFormat('M j, Y H:i'),
                     localeCode: $administratorLocale,
-                ))->locale($administratorLocale),
-            );
+                )->locale($administratorLocale));
+            });
+
+            activity('operational_mail')
+                ->causedBy($actor)
+                ->performedOn($user)
+                ->event('invitation_confirmation_mail_queued')
+                ->withProperties([
+                    'recipient_ids' => $operationalRecipients->modelKeys(),
+                    'recipient_count' => $operationalRecipients->count(),
+                ])
+                ->log('Invitation confirmation mail queued');
 
             return $user->refresh();
         }, 3);

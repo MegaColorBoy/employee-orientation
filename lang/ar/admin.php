@@ -98,6 +98,26 @@ return [
             ],
             'actions' => ['generate_password' => 'إنشاء كلمة مرور'],
         ],
+        'presenters' => [
+            'sections' => ['details' => 'بيانات مقدم الجلسة'],
+            'descriptions' => ['details' => 'إدارة قائمة مقدمي الجلسات المستقلة عن الإدارات باللغتين المدعومتين.'],
+            'fields' => [
+                'employee_id' => 'الرقم الوظيفي',
+                'name_en' => 'الاسم بالإنجليزية',
+                'name_ar' => 'الاسم بالعربية',
+                'email' => 'البريد الإلكتروني',
+            ],
+            'helpers' => [
+                'employee_id' => 'يسمح بالحروف والأرقام والشرطات والشرطة السفلية والشرطة المائلة. يُحفظ الرقم بأحرف كبيرة.',
+                'is_active' => 'يمكن اختيار مقدمي الجلسات النشطين فقط في التقديمات الجديدة.',
+            ],
+        ],
+        'operational_recipients' => [
+            'sections' => ['details' => 'مستلم الرسائل التشغيلية'],
+            'descriptions' => ['details' => 'تُرسل رسائل المسؤولين التشغيلية بشكل منفصل إلى كل عنوان نشط.'],
+            'fields' => ['email' => 'البريد الإلكتروني'],
+            'helpers' => ['is_active' => 'يمكن تفعيل 50 عنواناً كحد أقصى لاستلام الرسائل التشغيلية.'],
+        ],
     ],
     'dashboard' => [
         'heading' => 'برنامج التعريف النشط',
@@ -204,6 +224,8 @@ return [
         'session_durations' => ['singular' => 'مدة جلسة', 'plural' => 'مدد الجلسات'],
         'programmes' => ['singular' => 'برنامج تعريف', 'plural' => 'برامج التعريف'],
         'users' => ['singular' => 'مستخدم', 'plural' => 'المستخدمون'],
+        'presenters' => ['singular' => 'مقدم جلسة', 'plural' => 'مقدمو الجلسات'],
+        'operational_recipients' => ['singular' => 'مستلم رسائل تشغيلية', 'plural' => 'مستلمو الرسائل التشغيلية'],
     ],
     'tables' => [
         'common' => [
@@ -239,6 +261,13 @@ return [
             'invitation_queued_at' => 'إدراج الدعوة في قائمة الانتظار',
             'invitation_accepted_at' => 'قبول الدعوة',
         ],
+        'presenters' => [
+            'employee_id' => 'الرقم الوظيفي',
+            'name_en' => 'الاسم بالإنجليزية',
+            'name_ar' => 'الاسم بالعربية',
+            'email' => 'البريد الإلكتروني',
+        ],
+        'operational_recipients' => ['email' => 'البريد الإلكتروني'],
     ],
     'actions' => [
         'programmes' => [
@@ -262,7 +291,9 @@ return [
     ],
     'validation' => [
         'one_active_custom_duration' => 'يُسمح بمدة مخصصة نشطة واحدة فقط.',
+        'operational_recipient_limit' => 'لا يمكن تفعيل أكثر من 50 مستلماً للرسائل التشغيلية.',
     ],
+    'navigation' => ['settings' => 'الإعدادات'],
     'exceptions' => [
         'programmes' => [
             'open_draft_only' => 'لا يمكن فتح إلا برنامج في حالة المسودة.',

@@ -30,6 +30,8 @@ The application will allow programme administrators to configure orientation pro
 - Spatie Laravel Activitylog
 - Fortify
 - `facile-it/php-openid-client`
+- SlimSelect 4.0.7, vendored locally under `public/vendor`
+- SweetAlert2 11.26.25, vendored locally for non-administrative dialogs
 
 ## Local Services
 
@@ -60,6 +62,7 @@ Database: orientation_app
 - Users may log in locally by username or email when active and local login is enabled.
 - Administrators are redirected to Filament and representatives to `/orientation`.
 - Filament retains its built-in `/admin/login` page and enforces explicit panel permission.
+- The Filament prefix is configured through `ADMIN_PANEL_PATH`; an unset or empty value falls back to `/admin`.
 - Active-user checks run on protected application and Filament requests.
 - OIDC integration is deferred until Phase 12.
 
@@ -161,6 +164,22 @@ department_representative
 
 ## Remaining Phases
 
+### Change Request 001: Presenter and Operational Recipient Configuration (Completed)
+
+- A department-independent bilingual presenter catalogue replaces free-text presenter entry for new sessions.
+- Drafts support zero to ten presenters; submissions require one to ten active presenters and preserve employee ID plus bilingual name snapshots on the pivot.
+- Legacy nullable representative fields remain for historical fallback only.
+- SlimSelect 4.0.7 is served from committed local assets, with no npm or runtime CDN dependency.
+- `PresenterSeeder` supplies five deterministic synthetic presenters (`PRES-001` through `PRES-005`) without overwriting or restoring administrator-managed records.
+- Super administrators configure up to 50 active operational-recipient addresses; inactive and archived records do not count toward the cap.
+- Configured addresses replace role/actor recipients for submission notifications and token-free invitation confirmations. Credential and reset mail remains user-only.
+- The user completed functional acceptance of the presenter and operational-recipient workflows and reported that they work correctly.
+- The Filament prefix is environment-configurable through `ADMIN_PANEL_PATH`, with `/admin` as the normalized fallback; panel, report, login, and redirect routes follow it.
+- SweetAlert2 11.26.25 provides locally hosted success, validation, error, and confirmation dialogs on non-administrative pages, with inline field errors and no-JavaScript fallbacks retained.
+- The orientation header now places the transparent logo centered above the hero. The hero uses a balanced responsive text/action layout with equal white language and logout buttons and no action-group background.
+- Automated implementation verification passed with 281 tests and 1,650 assertions, 161-file Larastan, dependency audits, production frontend build, default/OIDC Compose validation, applied MySQL migrations, registered admin routes, and live local frontend-asset checksum verification.
+- Post-verification visual refinements passed the focused orientation suite, Blade compilation, live health checks, and whitespace validation.
+
 ### Phase 7: Representative Form (Completed)
 
 - Step 1 completed: `/orientation` resolves the authenticated representative's department, open programme, submission-window state, and department session.
@@ -209,7 +228,7 @@ department_representative
 
 ### Phase 9: Email Queue and Operations (Completed)
 
-- Active users holding the exact `programme_admin` role receive one queued notification for each successful orientation-session submission transition.
+- Active configured operational-recipient addresses receive separate queued notifications for each successful orientation-session submission transition; administrator roles are not implicit recipients.
 - Submission emails contain localized programme, department, presenter, submitter, timestamp, and secured Filament record-link snapshots without session topics.
 - Invitation, invitation-confirmation, and submission Mailables render localized English/Arabic HTML and plain text; HTML output uses explicit LTR/RTL direction.
 - Absolute links in queued emails are built from trusted `APP_URL` rather than the incoming request host.
@@ -271,11 +290,14 @@ The complete local-authentication application and pre-OIDC quality, operations, 
 ## Resume Point
 
 - Phase 11 is complete; no Git commit has been created.
-- The next implementation phase is Phase 12: standards-compliant Keycloak OIDC with authorization-code flow, token validation, identity binding, local/hybrid/OIDC modes, logout, and failure/security coverage.
+- Change Request 001 is implemented and its core workflows have passed user functional acceptance. The latest orientation-header visual refinements await only optional visual confirmation.
+- The next implementation phase, when explicitly requested, is Phase 12: standards-compliant Keycloak OIDC with authorization-code flow, hardened package adapter, token validation, identity binding, local/hybrid/OIDC modes, emergency access, logout, and failure/security coverage.
+- OIDC may instead remain deferred to Phase 13; no OIDC code or dependency changes have been made.
 - Phase 13 remains Workspace ONE provider configuration, claims/entitlements, staged rollout, production enablement, and rollback.
 - Optional pre-Phase-12 checks are real-browser print/responsive review and external email-client rendering. Replace deployment ownership/escalation placeholders before any shared deployment.
 - Repository-wide Pint reports only the intentionally preserved `single_line_comment_spacing` issue on `//FilamentInfoWidget::class,` in `app/Providers/Filament/AdminPanelProvider.php`.
 - Latest Phase 11 exit gate: 263 tests and 1,542 assertions, 136-file Larastan, dependency audits, frontend build, default/OIDC Compose validation, live health checks, migrations, and schedules passed.
+- Latest post-CR_001 gate: 281 tests and 1,650 assertions, 161-file Larastan, dependency audits, frontend build, Compose validation, MySQL migrations, configurable admin routes, and local SlimSelect/SweetAlert2 delivery passed. User functional acceptance of the core workflows is complete.
 
 ## Reference Documents
 

@@ -34,7 +34,7 @@ MySQL is the supported Docker deployment database. The image and isolated test c
 ## Local URLs
 
 - Application: <http://localhost:8080>
-- Filament: <http://localhost:8080/admin>
+- Filament: <http://localhost:8080/admin> by default; configure `ADMIN_PANEL_PATH` to use another prefix
 - Mailpit: <http://localhost:8025>
 - phpMyAdmin: <http://localhost:8082>
 
@@ -68,6 +68,10 @@ The optional OIDC profile has a database ready on every fresh MySQL volume, but 
 Keycloak starts blank: this repository intentionally supplies no realm, client, or application provider configuration until the future OIDC phase. Port `8081` is bound only to localhost, and Compose container state indicates startup rather than Keycloak HTTP readiness; wait for the login page at <http://localhost:8081> or inspect `docker compose logs keycloak` before using it.
 
 The committed Vite/Tailwind pipeline is still installed and built by `npm ci` and `npm run build`. Some current custom pages render styles inline, but the build remains a release validation for the committed frontend entry points rather than an assertion that every page consumes the generated bundle.
+
+SlimSelect `4.0.7` is committed under `public/vendor/slim-select/4.0.7` and served locally by the application. It is not installed through npm and does not require a runtime CDN connection. The committed checksums identify the exact JavaScript and CSS downloaded from the versioned jsDelivr package URLs.
+
+SweetAlert2 `11.26.25` is committed under `public/vendor/sweetalert2/11.26.25` and provides success, error, validation, and confirmation dialogs on non-administrative pages. Filament continues to use its native notification system. SweetAlert2 is served locally and its committed checksums identify the downloaded JavaScript and CSS.
 
 The Composer `setup` and `dev` scripts are host-tool conveniences, not substitutes for the Docker sequence above: they require host PHP, Composer, Node/npm, and reachable configured services. `setup` now migrates and seeds all reference data; `dev` runs the web server, queue, scheduler, logs, and Vite together. Do not run `setup` against a shared environment.
 

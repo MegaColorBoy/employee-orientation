@@ -79,7 +79,8 @@ docker compose up -d app
 docker compose up -d scheduler nginx phpmyadmin
 docker compose exec app php artisan up
 curl --fail --silent --show-error --output /dev/null http://localhost:8080/up
-test "$(curl --silent --show-error --output /dev/null --write-out '%{redirect_url}' http://localhost:8080/admin)" = http://localhost:8080/admin/login
+ADMIN_PANEL_PATH="${ADMIN_PANEL_PATH:-admin}"; ADMIN_PANEL_PATH="${ADMIN_PANEL_PATH#/}"; ADMIN_PANEL_PATH="/${ADMIN_PANEL_PATH%/}"
+test "$(curl --silent --show-error --output /dev/null --write-out '%{redirect_url}' "http://localhost:8080${ADMIN_PANEL_PATH}")" = "http://localhost:8080${ADMIN_PANEL_PATH}/login"
 docker compose up -d queue
 docker compose exec app php artisan tinker --execute="dump(['pending' => DB::table('jobs')->count(), 'failed' => DB::table('failed_jobs')->count()]);"
 ```
@@ -127,7 +128,8 @@ docker compose up -d app
 docker compose up -d scheduler nginx phpmyadmin
 docker compose exec app php artisan up
 curl --fail --silent --show-error --output /dev/null http://localhost:8080/up
-test "$(curl --silent --show-error --output /dev/null --write-out '%{redirect_url}' http://localhost:8080/admin)" = http://localhost:8080/admin/login
+ADMIN_PANEL_PATH="${ADMIN_PANEL_PATH:-admin}"; ADMIN_PANEL_PATH="${ADMIN_PANEL_PATH#/}"; ADMIN_PANEL_PATH="/${ADMIN_PANEL_PATH%/}"
+test "$(curl --silent --show-error --output /dev/null --write-out '%{redirect_url}' "http://localhost:8080${ADMIN_PANEL_PATH}")" = "http://localhost:8080${ADMIN_PANEL_PATH}/login"
 # Start only after confirming old code can decrypt and process the captured payloads.
 docker compose up -d queue
 docker compose exec app php artisan queue:failed

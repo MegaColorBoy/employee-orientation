@@ -24,8 +24,6 @@ class OrientationSessionResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;
 
-    protected static ?string $recordTitleAttribute = 'representative_name';
-
     public static function getNavigationLabel(): string
     {
         return __('admin.orientation_sessions.plural');
@@ -47,7 +45,7 @@ class OrientationSessionResource extends Resource
             return parent::getRecordTitle($record);
         }
 
-        return new HtmlString('<bdi dir="auto">'.e($record->representative_name).'</bdi>');
+        return new HtmlString('<bdi dir="auto">'.e($record->presenterNames()).'</bdi>');
     }
 
     public static function infolist(Schema $schema): Schema
@@ -68,6 +66,7 @@ class OrientationSessionResource extends Resource
             'sessionDuration',
             'deliveryMethod',
             'submittedBy',
+            'presenters',
         ]);
     }
 

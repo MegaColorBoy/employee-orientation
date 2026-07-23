@@ -9,6 +9,7 @@ use App\Models\DeliveryMethod;
 use App\Models\Department;
 use App\Models\OrientationProgramme;
 use App\Models\OrientationSession;
+use App\Models\Presenter;
 use App\Models\SessionDuration;
 use App\Models\User;
 use Database\Seeders\RoleAndPermissionSeeder;
@@ -18,6 +19,18 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
+
+function attachResourcePresenter(OrientationSession $session, array $attributes): Presenter
+{
+    $presenter = Presenter::factory()->create($attributes);
+    $session->presenters()->attach($presenter, [
+        'presenter_employee_id' => $presenter->employee_id,
+        'presenter_name_en' => $presenter->name_en,
+        'presenter_name_ar' => $presenter->name_ar,
+    ]);
+
+    return $presenter;
+}
 
 beforeEach(function () {
     $this->seed(RoleAndPermissionSeeder::class);
@@ -29,8 +42,10 @@ beforeEach(function () {
 });
 
 test('administrators can list and view orientation sessions', function () {
-    $draft = OrientationSession::factory()->create(['representative_name' => 'Draft Presenter']);
-    $submitted = OrientationSession::factory()->submitted()->create(['representative_name' => 'Submitted Presenter']);
+    $draft = OrientationSession::factory()->create(['representative_name' => null]);
+    $submitted = OrientationSession::factory()->submitted()->create(['representative_name' => null]);
+    attachResourcePresenter($draft, ['name_en' => 'Draft Presenter']);
+    attachResourcePresenter($submitted, ['name_en' => 'Submitted Presenter']);
 
     Livewire::test(ListOrientationSessions::class)
         ->assertCanSeeTableRecords([$draft, $submitted]);
@@ -79,7 +94,12 @@ test('administrators can search sessions by localized relationships and presente
     $matching = OrientationSession::factory()->create([
         'orientation_programme_id' => $programme->id,
         'department_id' => $department->id,
-        'representative_name' => 'Amina Presenter',
+        'representative_name' => null,
+    ]);
+    attachResourcePresenter($matching, [
+        'employee_id' => 'EMP-AMINA',
+        'name_en' => 'Amina Presenter',
+        'name_ar' => 'أمينة مقدمة الجلسة',
     ]);
     $other = OrientationSession::factory()->create();
 
@@ -93,6 +113,7 @@ test('administrators can search sessions by localized relationships and presente
     'English department' => ['People Department'],
     'Arabic department' => ['إدارة الموارد البشرية'],
     'presenter' => ['Amina Presenter'],
+    'presenter employee ID' => ['EMP-AMINA'],
 ]);
 
 test('administrators can filter sessions by programme department and status', function () {
@@ -128,7 +149,7 @@ test('administrators can filter sessions by programme department and status', fu
         ->assertCanNotSeeTableRecords([$wrongStatus]);
 });
 
-test('deleted sessions remain available for read only historical inspection', function () {
+test('legacy deleted sessions without pivots remain available for read only historical inspection', function () {
     $active = OrientationSession::factory()->create();
     $deleted = OrientationSession::factory()->submitted()->create();
     $deleted->delete();
@@ -181,6 +202,7 @@ test('session management labels and values localize in Arabic', function () {
         'orientation_programme_id' => $programme->id,
         'department_id' => $department->id,
     ]);
+    attachResourcePresenter($session, ['name_ar' => 'مقدم الجلسة']);
 
     Livewire::test(ListOrientationSessions::class)
         ->assertSee('جلسات التعريف')
@@ -195,9 +217,10 @@ test('session management labels and values localize in Arabic', function () {
 
 test('session detail escapes presenter and topic markup', function () {
     $session = OrientationSession::factory()->create([
-        'representative_name' => '<script>presenter</script>',
+        'representative_name' => null,
         'topics' => "<script>alert('x')</script>\nPolicies",
     ]);
+    attachResourcePresenter($session, ['name_en' => '<script>presenter</script>']);
 
     Livewire::test(ViewOrientationSession::class, ['record' => $session->id])
         ->assertSee('<script>presenter</script>')

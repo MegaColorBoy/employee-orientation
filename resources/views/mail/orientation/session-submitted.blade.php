@@ -2,7 +2,7 @@
 <div dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}" style="text-align: {{ app()->getLocale() === 'ar' ? 'right' : 'left' }};">
 <h1>{{ __('mail.submission.heading') }}</h1>
 
-<p>{!! __('mail.submission.greeting', ['name' => '<bdi dir="auto">'.e($recipientName).'</bdi>']) !!}</p>
+<p>{{ __('mail.submission.greeting') }}</p>
 
 <p>{{ __('mail.submission.introduction') }}</p>
 

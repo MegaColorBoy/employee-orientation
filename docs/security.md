@@ -44,9 +44,9 @@ Support staff should request this reference from users and search protected appl
 
 The logging processor recursively redacts password, token, authorization, cookie, credential, and client-secret fields, plus bearer credentials and common key/value secrets in messages. Exception handling also prevents these fields from being flashed back to the session.
 
-Application audit events record identifiers, state transitions, and changed field names. They must not record passwords, setup/reset links, tokens, raw session topics, exported rows, or raw OIDC claims.
+Application audit events record identifiers, state transitions, counts, and changed field names. They must not record passwords, setup/reset links, tokens, raw session topics, operational-recipient email addresses, exported rows, or raw OIDC claims.
 
-Queued email payloads are encrypted, including invitation and password-reset jobs that contain temporary credential URLs. Raw `jobs` and `failed_jobs` payloads do not expose those URLs or tokens, but access to both tables remains restricted because payload metadata and failure details are operationally sensitive. Private exports are owner-restricted and automatically pruned according to `EXPORT_RETENTION_DAYS`.
+Queued email payloads are encrypted, including invitation and password-reset jobs that contain temporary credential URLs and per-address operational messages. Raw `jobs` and `failed_jobs` payloads do not expose those URLs, tokens, or recipient addresses, but access to both tables remains restricted because payload metadata and failure details are operationally sensitive. Private exports are owner-restricted and automatically pruned according to `EXPORT_RETENTION_DAYS`.
 
 Backups and exported CSV files contain sensitive operational or personal data. Encrypt them at rest and in transit, authorize access by least privilege, record access where required, and apply approved retention. A retention hold must identify owner, reason, scope, and expiry; it must not be implemented by silently disabling scheduler cleanup.
 

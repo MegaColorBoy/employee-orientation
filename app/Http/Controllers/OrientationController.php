@@ -12,6 +12,7 @@ use App\Models\DeliveryMethod;
 use App\Models\Department;
 use App\Models\OrientationProgramme;
 use App\Models\OrientationSession;
+use App\Models\Presenter;
 use App\Models\SessionDuration;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
@@ -38,6 +39,7 @@ class OrientationController extends Controller
             $session = OrientationSession::query()
                 ->where('orientation_programme_id', $programme->getKey())
                 ->where('department_id', $department->getKey())
+                ->with('presenters')
                 ->first();
         }
 
@@ -46,7 +48,7 @@ class OrientationController extends Controller
                 ->where('department_id', $department->getKey())
                 ->where('status', OrientationSessionStatus::Submitted->value)
                 ->whereHas('programme', fn ($query) => $query->where('status', ProgrammeStatus::Closed->value))
-                ->with(['programme', 'sessionDuration', 'deliveryMethod', 'submittedBy'])
+                ->with(['programme', 'sessionDuration', 'deliveryMethod', 'submittedBy', 'presenters'])
                 ->latest('submitted_at')
                 ->first();
             $historicalProgramme = $session?->programme;
@@ -60,6 +62,7 @@ class OrientationController extends Controller
             'state' => $this->resolveState($programme, $department, $session),
             'durations' => $this->durations($session),
             'deliveryMethods' => $this->deliveryMethods($session),
+            'presenters' => $this->presenters($session),
         ]);
     }
 
@@ -70,7 +73,7 @@ class OrientationController extends Controller
         $user = $request->user();
         assert($user instanceof User);
 
-        /** @var array{representative_name: string|null, topics: string|null, session_duration_id: int|null, custom_duration: string|null, delivery_method_id: int|null} $data */
+        /** @var array{presenter_ids: list<int>, topics: string|null, session_duration_id: int|null, custom_duration: string|null, delivery_method_id: int|null} $data */
         $data = $request->validated();
         $saveDraft->handle($user, $data);
 
@@ -84,7 +87,7 @@ class OrientationController extends Controller
         $user = $request->user();
         assert($user instanceof User);
 
-        /** @var array{representative_name: string, topics: string, session_duration_id: int, custom_duration: string|null, delivery_method_id: int} $data */
+        /** @var array{presenter_ids: list<int>, topics: string, session_duration_id: int, custom_duration: string|null, delivery_method_id: int} $data */
         $data = $request->validated();
         $submit->handle($user, $data);
 
@@ -110,7 +113,7 @@ class OrientationController extends Controller
         $sessionQuery = OrientationSession::query()
             ->where('department_id', $user->department_id)
             ->where('status', OrientationSessionStatus::Submitted->value)
-            ->with(['programme', 'department', 'sessionDuration', 'deliveryMethod', 'submittedBy']);
+            ->with(['programme', 'department', 'sessionDuration', 'deliveryMethod', 'submittedBy', 'presenters']);
 
         if ($openProgramme) {
             $session = $sessionQuery
@@ -195,6 +198,24 @@ class OrientationController extends Controller
                 }
             })
             ->orderBy('sort_order')
+            ->get();
+    }
+
+    /** @return Collection<int, Presenter> */
+    private function presenters(?OrientationSession $session): Collection
+    {
+        $selectedIds = $session?->presenters->modelKeys() ?? [];
+
+        return Presenter::withTrashed()
+            ->where(function ($query) use ($selectedIds): void {
+                $query->where('is_active', true);
+
+                if ($selectedIds !== []) {
+                    $query->orWhereIn('id', $selectedIds);
+                }
+            })
+            ->orderBy(app()->getLocale() === 'ar' ? 'name_ar' : 'name_en')
+            ->orderBy('employee_id')
             ->get();
     }
 }

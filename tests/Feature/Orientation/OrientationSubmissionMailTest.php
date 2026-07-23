@@ -6,8 +6,10 @@ use App\Enums\UserRoleName;
 use App\Mail\OrientationSessionSubmittedMail;
 use App\Models\DeliveryMethod;
 use App\Models\Department;
+use App\Models\OperationalRecipient;
 use App\Models\OrientationProgramme;
 use App\Models\OrientationSession;
+use App\Models\Presenter;
 use App\Models\SessionDuration;
 use App\Models\User;
 use Database\Seeders\RoleAndPermissionSeeder;
@@ -26,9 +28,10 @@ function submitSessionForMailTest(User $representative): void
 {
     $duration = SessionDuration::factory()->create();
     $method = DeliveryMethod::factory()->create();
+    $presenter = Presenter::factory()->create(['name_en' => 'Session Presenter']);
 
     app(SubmitOrientationSession::class)->handle($representative, [
-        'representative_name' => 'Session Presenter',
+        'presenter_ids' => [$presenter->id],
         'topics' => 'Welcome and policies',
         'session_duration_id' => $duration->id,
         'custom_duration' => null,
@@ -36,8 +39,9 @@ function submitSessionForMailTest(User $representative): void
     ]);
 }
 
-test('a successful submission queues one email for each active programme administrator', function () {
+test('a successful submission queues one email for each active operational recipient', function () {
     Mail::fake();
+    config(['app.locale' => 'en']);
     OrientationProgramme::factory()->open()->create([
         'title_en' => 'Autumn Orientation',
     ]);
@@ -50,30 +54,33 @@ test('a successful submission queues one email for each active programme adminis
     ]);
     $representative->assignRole(UserRoleName::DepartmentRepresentative->value);
 
-    $activeAdministrators = User::factory()->count(2)->create();
-    $activeAdministrators->each->assignRole(UserRoleName::ProgrammeAdmin->value);
+    $activeRecipients = OperationalRecipient::factory()->count(2)->create();
+    $inactiveRecipient = OperationalRecipient::factory()->create(['is_active' => false]);
+    $deletedRecipient = OperationalRecipient::factory()->create();
+    $deletedRecipient->delete();
 
-    $inactiveAdministrator = User::factory()->inactive()->create();
-    $inactiveAdministrator->assignRole(UserRoleName::ProgrammeAdmin->value);
-    $deletedAdministrator = User::factory()->create();
-    $deletedAdministrator->assignRole(UserRoleName::ProgrammeAdmin->value);
-    $deletedAdministrator->delete();
+    $programmeAdministrator = User::factory()->create();
+    $programmeAdministrator->assignRole(UserRoleName::ProgrammeAdmin->value);
     $superAdministrator = User::factory()->create();
     $superAdministrator->assignRole(UserRoleName::SuperAdmin->value);
 
     submitSessionForMailTest($representative);
 
     Mail::assertQueued(OrientationSessionSubmittedMail::class, 2);
-    $activeAdministrators->each(function (User $administrator): void {
+    $activeRecipients->each(function (OperationalRecipient $recipient): void {
         Mail::assertQueued(
             OrientationSessionSubmittedMail::class,
-            fn (OrientationSessionSubmittedMail $mail): bool => $mail->hasTo($administrator->email),
+            fn (OrientationSessionSubmittedMail $mail): bool => $mail->hasTo($recipient->email)
+                && $mail->recipientName === 'Administrator'
+                && $mail->localeCode === 'en'
+                && str_contains($mail->render(), 'Hello,'),
         );
     });
     Mail::assertNotQueued(
         OrientationSessionSubmittedMail::class,
-        fn (OrientationSessionSubmittedMail $mail): bool => $mail->hasTo($inactiveAdministrator->email)
-            || $mail->hasTo($deletedAdministrator->email)
+        fn (OrientationSessionSubmittedMail $mail): bool => $mail->hasTo($inactiveRecipient->email)
+            || $mail->hasTo($deletedRecipient->email)
+            || $mail->hasTo($programmeAdministrator->email)
             || $mail->hasTo($superAdministrator->email)
             || $mail->hasTo($representative->email),
     );
@@ -84,6 +91,7 @@ test('a successful submission queues one email for each active programme adminis
             && $mail->departmentTitle === 'People Department'
             && $mail->presenterName === 'Session Presenter'
             && $mail->submitterName === 'Department Submitter'
+            && ! str_contains($mail->render(), 'Department Submitter,')
             && str_contains($mail->sessionUrl, "/admin/orientation-sessions/{$session->id}");
     });
 });
@@ -105,6 +113,7 @@ test('a repeated rejected submission does not queue another email', function () 
     $representative->assignRole(UserRoleName::DepartmentRepresentative->value);
     $administrator = User::factory()->create();
     $administrator->assignRole(UserRoleName::ProgrammeAdmin->value);
+    $presenter = Presenter::factory()->create();
     $session = OrientationSession::factory()->submitted()->create([
         'orientation_programme_id' => $programme->id,
         'department_id' => $representative->department_id,
@@ -113,7 +122,7 @@ test('a repeated rejected submission does not queue another email', function () 
     $this->actingAs($representative)
         ->from('/orientation')
         ->post('/orientation/submit', [
-            'representative_name' => 'Presenter',
+            'presenter_ids' => [$presenter->id],
             'topics' => 'Welcome',
             'session_duration_id' => $session->session_duration_id,
             'delivery_method_id' => $session->delivery_method_id,
@@ -123,7 +132,7 @@ test('a repeated rejected submission does not queue another email', function () 
     Mail::assertNothingQueued();
 });
 
-test('submission succeeds when there are no programme administrators', function () {
+test('submission succeeds when there are no operational recipients', function () {
     Mail::fake();
     OrientationProgramme::factory()->open()->create();
     $representative = User::factory()->create(['department_id' => Department::factory()]);
@@ -143,13 +152,15 @@ test('submission email links use the configured application url instead of the r
     $representative->assignRole(UserRoleName::DepartmentRepresentative->value);
     $administrator = User::factory()->create();
     $administrator->assignRole(UserRoleName::ProgrammeAdmin->value);
+    OperationalRecipient::factory()->create(['email' => 'operations@example.test']);
+    $presenter = Presenter::factory()->create();
     $duration = SessionDuration::factory()->create();
     $method = DeliveryMethod::factory()->create();
 
     $this->actingAs($representative)
         ->withHeader('Host', 'attacker.example.test')
         ->post('/orientation/submit', [
-            'representative_name' => 'Session Presenter',
+            'presenter_ids' => [$presenter->id],
             'topics' => 'Welcome and policies',
             'session_duration_id' => $duration->id,
             'delivery_method_id' => $method->id,
@@ -170,6 +181,7 @@ test('a reopened session queues a new email when it is submitted again', functio
     $representative->assignRole(UserRoleName::DepartmentRepresentative->value);
     $administrator = User::factory()->create();
     $administrator->assignRole(UserRoleName::ProgrammeAdmin->value);
+    OperationalRecipient::factory()->create();
 
     submitSessionForMailTest($representative);
     $session = OrientationSession::query()->sole();
@@ -200,6 +212,8 @@ test('submission email renders localized safe English and Arabic content', funct
 
     expect($mail->envelope()->subject)->toBe('Orientation session submitted')
         ->and($english)->toContain('dir="ltr"')
+        ->toContain('Hello,')
+        ->not->toContain('Hello, Programme Administrator')
         ->toContain('/images/moca-logo.png')
         ->toContain('People Department')
         ->toContain('&lt;script&gt;alert(unsafe)&lt;/script&gt;')
@@ -224,7 +238,8 @@ test('submission email renders localized safe English and Arabic content', funct
 
     expect($arabicMail->envelope()->subject)->toBe('تم تقديم جلسة تعريف')
         ->and($arabic)->toContain('<html xmlns="http://www.w3.org/1999/xhtml" lang="ar" dir="rtl">')
-        ->toMatch('/<bdi dir="auto"[^>]*>مدير البرنامج<\/bdi>/')
+        ->toContain('مرحباً،')
+        ->not->toContain('مرحباً، مدير البرنامج')
         ->toMatch('/<bdi dir="auto"[^>]*>إدارة الموارد البشرية<\/bdi>/')
         ->toMatch('/<bdi dir="ltr"[^>]*>21 يوليو 2026 10:00<\/bdi>/')
         ->toContain('text-align: right;')

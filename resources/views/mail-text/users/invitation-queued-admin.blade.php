@@ -1,6 +1,6 @@
 {{ $isResend ? __('mail.invitation_admin.heading_requeued') : __('mail.invitation_admin.heading_queued') }}
 
-{{ __('mail.invitation_admin.greeting', ['name' => $administratorName]) }}
+{{ __('mail.invitation_admin.greeting') }}
 
 {{ __('mail.invitation_admin.confirmation', ['name' => $recipientName, 'email' => $recipientEmail]) }}
 

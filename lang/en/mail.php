@@ -2,6 +2,7 @@
 
 return [
     'common' => [
+        'administrator' => 'Administrator',
         'thanks' => 'Thanks,',
         'footer' => '© :year :application. All rights reserved.',
     ],
@@ -37,7 +38,7 @@ return [
         'subject' => 'User invitation queued',
         'heading_queued' => 'Invitation queued',
         'heading_requeued' => 'Invitation requeued',
-        'greeting' => 'Hello :name,',
+        'greeting' => 'Hello,',
         'confirmation' => 'The invitation for :name (:email) has been queued successfully.',
         'fields' => [
             'role' => 'Role',
@@ -48,7 +49,7 @@ return [
     'submission' => [
         'subject' => 'Orientation session submitted',
         'heading' => 'Orientation session submitted',
-        'greeting' => 'Hello :name,',
+        'greeting' => 'Hello,',
         'introduction' => 'A department has submitted its orientation session for review.',
         'fields' => [
             'programme' => 'Programme',

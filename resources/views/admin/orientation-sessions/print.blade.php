@@ -81,7 +81,7 @@
                 <div class="details">
                     <div class="item">
                         <span class="label">{{ __('admin.orientation_sessions.fields.presenter') }}</span>
-                        <p class="value"><bdi dir="auto">{{ $session->representative_name ?? __('admin.orientation_sessions.not_available') }}</bdi></p>
+                        <p class="value"><bdi dir="auto">{{ $session->presenterNames() ?: __('admin.orientation_sessions.not_available') }}</bdi></p>
                     </div>
                     <div class="item">
                         <span class="label">{{ __('admin.orientation_sessions.fields.status') }}</span>

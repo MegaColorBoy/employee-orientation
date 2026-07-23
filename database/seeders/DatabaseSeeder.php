@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             SessionDurationSeeder::class,
             DeliveryMethodSeeder::class,
             DepartmentSeeder::class,
+            PresenterSeeder::class,
         ]);
     }
 }

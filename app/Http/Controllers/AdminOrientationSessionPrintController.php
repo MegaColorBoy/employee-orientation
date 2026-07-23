@@ -23,6 +23,7 @@ class AdminOrientationSessionPrintController extends Controller
             'sessionDuration',
             'deliveryMethod',
             'submittedBy',
+            'presenters',
         ]);
 
         $programme = $orientationSession->programme;
@@ -52,7 +53,7 @@ class AdminOrientationSessionPrintController extends Controller
                 ! $includeDrafts,
                 fn ($query) => $query->where('status', OrientationSessionStatus::Submitted->value),
             )
-            ->with(['department', 'sessionDuration', 'deliveryMethod', 'submittedBy'])
+            ->with(['department', 'sessionDuration', 'deliveryMethod', 'submittedBy', 'presenters'])
             ->orderBy('department_id')
             ->orderBy('id')
             ->get();

@@ -16,11 +16,14 @@ use Illuminate\Validation\ValidationException;
 
 class SaveOrientationSessionDraft
 {
-    public function __construct(private ValidateOrientationSessionReferences $references) {}
+    public function __construct(
+        private ValidateOrientationSessionReferences $references,
+        private ValidateOrientationSessionPresenters $presenters,
+    ) {}
 
     /**
      * @param  array{
-     *     representative_name: string|null,
+     *     presenter_ids: list<int>,
      *     topics: string|null,
      *     session_duration_id: int|null,
      *     custom_duration: string|null,
@@ -74,6 +77,7 @@ class SaveOrientationSessionDraft
                     $data['delivery_method_id'],
                     $session,
                 );
+                $presenters = $this->presenters->handle($data['presenter_ids'], false, $session);
 
                 $session ??= new OrientationSession([
                     'orientation_programme_id' => $programme->getKey(),
@@ -82,7 +86,6 @@ class SaveOrientationSessionDraft
                 ]);
 
                 $session->fill([
-                    'representative_name' => $data['representative_name'],
                     'topics' => $data['topics'],
                     'session_duration_id' => $data['session_duration_id'],
                     'custom_duration' => $duration?->is_custom ? $data['custom_duration'] : null,
@@ -94,7 +97,6 @@ class SaveOrientationSessionDraft
                 ]);
 
                 $editableFields = [
-                    'representative_name',
                     'topics',
                     'session_duration_id',
                     'custom_duration',
@@ -104,6 +106,21 @@ class SaveOrientationSessionDraft
 
                 $session->save();
 
+                $presenterPayload = [];
+                foreach ($presenters as $presenter) {
+                    $presenterPayload[$presenter->getKey()] = [
+                        'presenter_employee_id' => $presenter->getAttribute('employee_id'),
+                        'presenter_name_en' => $presenter->getAttribute('name_en'),
+                        'presenter_name_ar' => $presenter->getAttribute('name_ar'),
+                    ];
+                }
+                $existingPresenterIds = $session->presenters()->pluck('presenters.id')->sort()->values()->all();
+                $session->presenters()->sync($presenterPayload);
+
+                if ($existingPresenterIds !== $presenters->pluck('id')->sort()->values()->all()) {
+                    $changedFields[] = 'presenters';
+                }
+
                 activity('orientation_sessions')
                     ->causedBy($user)
                     ->performedOn($session)
@@ -111,7 +128,7 @@ class SaveOrientationSessionDraft
                     ->withProperties(['changed_fields' => $changedFields])
                     ->log('Orientation session draft saved');
 
-                return $session->refresh();
+                return $session->refresh()->load('presenters');
             }, 3);
         } catch (QueryException $exception) {
             if (DatabaseException::isUniqueViolation($exception, 'orientation_sessions')) {

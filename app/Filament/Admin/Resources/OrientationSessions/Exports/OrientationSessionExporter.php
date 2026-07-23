@@ -36,7 +36,7 @@ class OrientationSessionExporter extends Exporter
                     ? $department->localizedTitle(self::locale($options))
                     : self::notAvailable($options);
             }),
-            self::column('presenter', 'presenter', fn (OrientationSession $record, array $options): string => $record->representative_name ?: self::notAvailable($options)),
+            self::column('presenter', 'presenter', fn (OrientationSession $record, array $options): string => $record->presenterNames(self::locale($options)) ?: self::notAvailable($options)),
             self::column('topics', 'topics', fn (OrientationSession $record, array $options): string => $record->topics ?: self::notAvailable($options)),
             self::column('duration', 'duration', function (OrientationSession $record, array $options): string {
                 $duration = $record->sessionDuration;

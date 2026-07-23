@@ -6,6 +6,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title }} | {{ config('app.name') }}</title>
+    <x-sweet-alert-assets />
     <style>
         * { box-sizing: border-box; }
         body {
@@ -72,24 +73,8 @@
         <h1>{{ $title }}</h1>
         <p class="subtitle">{{ $subtitle }}</p>
 
-        @if (session('status'))
-            <div class="status" role="status">{{ session('status') }}</div>
-        @endif
-
-        @if ($errors->any())
-            <div id="validation-errors" class="alert" role="alert" tabindex="-1">
-                <ul>
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
-
         {{ $slot }}
     </main>
-    @if ($errors->any())
-        <script>document.getElementById('validation-errors')?.focus();</script>
-    @endif
+    <x-sweet-alerts :status="session('status')" :messages="$errors->all()" />
 </body>
 </html>

@@ -71,8 +71,8 @@
                 <p class="value"><bdi dir="auto">{{ $session->department->localizedTitle() }}</bdi></p>
             </div>
             <div class="item">
-                <span class="label">{{ __('orientation.form.representative_name') }}</span>
-                <p class="value"><bdi dir="auto">{{ $session->representative_name }}</bdi></p>
+                <span class="label">{{ __('orientation.form.presenters') }}</span>
+                <p class="value"><bdi dir="auto">{{ $session->presenterNames() }}</bdi></p>
             </div>
             <div class="item">
                 <span class="label">{{ __('orientation.print.status') }}</span>

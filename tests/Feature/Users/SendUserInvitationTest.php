@@ -4,6 +4,7 @@ use App\Actions\Users\SendUserInvitation;
 use App\Enums\UserRoleName;
 use App\Mail\InvitationQueuedForAdminMail;
 use App\Mail\UserInvitationMail;
+use App\Models\OperationalRecipient;
 use App\Models\User;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -24,9 +25,11 @@ beforeEach(function () {
     $this->representative->assignRole(UserRoleName::DepartmentRepresentative->value);
 });
 
-test('an invitation queues user and administrator emails after tracking the invitation', function () {
+test('an invitation queues credentials for the target and confirmations for each active operational recipient', function () {
     Mail::fake();
     config(['app.url' => 'https://orientation.example.test']);
+    $activeRecipients = OperationalRecipient::factory()->count(2)->create();
+    $inactiveRecipient = OperationalRecipient::factory()->create(['is_active' => false]);
 
     $user = app(SendUserInvitation::class)->invite($this->representative, $this->administrator);
 
@@ -42,11 +45,22 @@ test('an invitation queues user and administrator emails after tracking the invi
             && str_contains($mail->setupUrl, urlencode($user->email))
             && $mail->departmentLabel === $user->department?->localizedTitle();
     });
-    Mail::assertQueued(InvitationQueuedForAdminMail::class, function (InvitationQueuedForAdminMail $mail): bool {
-        return $mail->hasTo($this->administrator->email)
-            && $mail->recipientEmail === $this->representative->email
-            && ! $mail->isResend;
+    Mail::assertQueued(UserInvitationMail::class, 1);
+    Mail::assertQueued(InvitationQueuedForAdminMail::class, 2);
+    $activeRecipients->each(function (OperationalRecipient $recipient): void {
+        Mail::assertQueued(InvitationQueuedForAdminMail::class, function (InvitationQueuedForAdminMail $mail) use ($recipient): bool {
+            return $mail->hasTo($recipient->email)
+                && $mail->administratorName === 'Administrator'
+                && $mail->localeCode === 'en'
+                && $mail->recipientEmail === $this->representative->email
+                && ! $mail->isResend;
+        });
     });
+    Mail::assertNotQueued(
+        InvitationQueuedForAdminMail::class,
+        fn (InvitationQueuedForAdminMail $mail): bool => $mail->hasTo($this->administrator->email)
+            || $mail->hasTo($inactiveRecipient->email),
+    );
 
     $mail = new UserInvitationMail('', '', null, null, null, '', '', 60, '', '', 'en');
 
@@ -63,6 +77,7 @@ test('an invitation queues user and administrator emails after tracking the invi
 
 test('resending preserves the first invitation time and invalidates the previous token', function () {
     Mail::fake();
+    OperationalRecipient::factory()->create();
     $service = app(SendUserInvitation::class);
     $firstMail = null;
     $secondMail = null;
@@ -125,6 +140,7 @@ test('invitation emails render localized Arabic content with rtl direction', fun
     Mail::fake();
     config(['app.locale' => 'ar']);
     app()->setLocale('ar');
+    OperationalRecipient::factory()->create();
     $this->representative->department->update([
         'title_ar' => 'إدارة الموارد البشرية',
     ]);
@@ -143,7 +159,8 @@ test('invitation emails render localized Arabic content with rtl direction', fun
     Mail::assertQueued(InvitationQueuedForAdminMail::class, function (InvitationQueuedForAdminMail $mail) use (&$administratorMail): bool {
         $administratorMail = $mail;
 
-        return $mail->localeCode === 'ar';
+        return $mail->localeCode === 'ar'
+            && $mail->administratorName === 'المسؤول';
     });
 
     $userMailText = view('mail-text.users.invitation', $userMail->buildViewData())->render();
@@ -161,6 +178,7 @@ test('invitation emails render localized Arabic content with rtl direction', fun
         ->not->toMatch('/<[^>]+>/')
         ->and($administratorMail->envelope()->subject)->toBe('تمت إضافة دعوة المستخدم إلى قائمة الانتظار')
         ->and($administratorMail->render())->toContain('<html xmlns="http://www.w3.org/1999/xhtml" lang="ar" dir="rtl">')
+        ->toContain('مرحباً،')
         ->toMatch('/<bdi dir="ltr"[^>]*>'.preg_quote($this->representative->email, '/').'<\/bdi>/')
         ->toContain('لا تتضمن رسالة التأكيد هذه رابط إعداد كلمة مرور المستخدم')
         ->and($administratorMailText)->toContain('لا تتضمن رسالة التأكيد هذه رابط إعداد كلمة مرور المستخدم')
@@ -170,25 +188,40 @@ test('invitation emails render localized Arabic content with rtl direction', fun
     $administratorMail->assertSeeInText('لا تتضمن رسالة التأكيد هذه رابط إعداد كلمة مرور المستخدم')->assertDontSeeInText('<');
 });
 
-test('recipient locale falls back to app locale and administrator confirmation captures the active locale', function () {
+test('invitation and confirmation mails use the app default locale and a generic greeting', function () {
     Mail::fake();
     config(['app.locale' => 'en']);
+    $recipient = OperationalRecipient::factory()->create();
 
     app(SendUserInvitation::class)->invite($this->representative, $this->administrator);
 
     Mail::assertQueued(UserInvitationMail::class, fn (UserInvitationMail $mail): bool => $mail->localeCode === 'en');
+    Mail::assertQueued(InvitationQueuedForAdminMail::class, function (InvitationQueuedForAdminMail $mail) use ($recipient): bool {
+        return $mail->hasTo($recipient->email)
+            && $mail->localeCode === 'en'
+            && $mail->administratorName === 'Administrator'
+            && str_contains($mail->render(), 'Hello,')
+            && ! str_contains($mail->render(), $this->administrator->name);
+    });
+});
 
+test('an invitation succeeds without operational recipients and queues only target credentials', function () {
     Mail::fake();
-    app()->setLocale('ar');
-    $otherRepresentative = User::factory()->withDepartment()->create();
-    $otherRepresentative->assignRole(UserRoleName::DepartmentRepresentative->value);
-    app(SendUserInvitation::class)->invite($otherRepresentative, $this->administrator);
 
-    Mail::assertQueued(InvitationQueuedForAdminMail::class, fn (InvitationQueuedForAdminMail $mail): bool => $mail->localeCode === 'ar');
+    $user = app(SendUserInvitation::class)->invite($this->representative, $this->administrator);
+
+    expect($user->invitation_sent_at)->not->toBeNull();
+    Mail::assertQueued(UserInvitationMail::class, 1);
+    Mail::assertQueued(
+        UserInvitationMail::class,
+        fn (UserInvitationMail $mail): bool => $mail->hasTo($this->representative->email),
+    );
+    Mail::assertNotQueued(InvitationQueuedForAdminMail::class);
 });
 
 test('a stale initial invitation action is idempotent but an explicit resend replaces the token', function () {
     Mail::fake();
+    OperationalRecipient::factory()->create();
     $service = app(SendUserInvitation::class);
     $service->invite($this->representative, $this->administrator);
     $firstSentAt = $this->representative->refresh()->invitation_sent_at;

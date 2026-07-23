@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\UserRoleName;
+use App\Models\OperationalRecipient;
 use App\Models\User;
 use App\Notifications\ResetPassword;
 use Database\Seeders\RoleAndPermissionSeeder;
@@ -22,6 +23,7 @@ test('an eligible user can request a password reset link', function () {
     Notification::fake();
     config(['app.url' => 'https://orientation.example.test']);
     $user = User::factory()->create();
+    OperationalRecipient::factory()->count(2)->create();
 
     $response = $this->from('/forgot-password')->post('/forgot-password', [
         'email' => $user->email,
@@ -36,6 +38,7 @@ test('an eligible user can request a password reset link', function () {
             'https://orientation.example.test/reset-password/',
         ),
     );
+    Notification::assertCount(1);
 });
 
 test('password reset notifications are encrypted post-commit jobs with bounded retries and a captured locale', function () {

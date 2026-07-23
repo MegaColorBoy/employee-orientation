@@ -6,6 +6,7 @@ use App\Models\DeliveryMethod;
 use App\Models\Department;
 use App\Models\OrientationProgramme;
 use App\Models\OrientationSession;
+use App\Models\Presenter;
 use App\Models\SessionDuration;
 use App\Models\User;
 use Database\Seeders\RoleAndPermissionSeeder;
@@ -31,10 +32,11 @@ test('a representative can create a normalized draft for their department', func
     $programme = OrientationProgramme::factory()->open()->create();
     $duration = SessionDuration::factory()->create(['is_custom' => true]);
     $method = DeliveryMethod::factory()->create();
+    $presenter = Presenter::factory()->create(['name_en' => 'Alex Presenter']);
 
     $this->actingAs($user)
         ->post('/orientation/draft', [
-            'representative_name' => '  Alex Presenter  ',
+            'presenter_ids' => [$presenter->id],
             'topics' => " Welcome \r\n\r\n Policies  \n Benefits ",
             'session_duration_id' => $duration->id,
             'custom_duration' => '  75 minutes  ',
@@ -51,7 +53,9 @@ test('a representative can create a normalized draft for their department', func
 
     expect($session->orientation_programme_id)->toBe($programme->id)
         ->and($session->department_id)->toBe($user->department_id)
-        ->and($session->representative_name)->toBe('Alex Presenter')
+        ->and($session->representative_name)->toBeNull()
+        ->and($session->presenterNames('en'))->toBe('Alex Presenter')
+        ->and($session->presenters->modelKeys())->toBe([$presenter->id])
         ->and($session->topics)->toBe("Welcome\nPolicies\nBenefits")
         ->and($session->session_duration_id)->toBe($duration->id)
         ->and($session->custom_duration)->toBe('75 minutes')
@@ -93,6 +97,7 @@ test('saving updates the existing department draft and preserves selected inacti
     $programme = OrientationProgramme::factory()->open()->create();
     $duration = SessionDuration::factory()->inactive()->create();
     $method = DeliveryMethod::factory()->inactive()->create();
+    $presenter = Presenter::factory()->create(['name_en' => 'Updated Presenter']);
     $session = OrientationSession::factory()->create([
         'orientation_programme_id' => $programme->id,
         'department_id' => $user->department_id,
@@ -102,7 +107,7 @@ test('saving updates the existing department draft and preserves selected inacti
 
     $this->actingAs($user)
         ->post('/orientation/draft', [
-            'representative_name' => 'Updated Presenter',
+            'presenter_ids' => [$presenter->id],
             'session_duration_id' => $duration->id,
             'delivery_method_id' => $method->id,
         ])
@@ -110,9 +115,34 @@ test('saving updates the existing department draft and preserves selected inacti
         ->assertSessionHasNoErrors();
 
     expect(OrientationSession::query()->count())->toBe(1)
-        ->and($session->refresh()->representative_name)->toBe('Updated Presenter')
+        ->and($session->refresh()->presenterNames('en'))->toBe('Updated Presenter')
         ->and($session->session_duration_id)->toBe($duration->id)
         ->and($session->delivery_method_id)->toBe($method->id);
+});
+
+test('saving another draft field preserves an attached unavailable presenter', function () {
+    $user = draftRepresentative(['department_id' => Department::factory()]);
+    $programme = OrientationProgramme::factory()->open()->create();
+    $presenter = Presenter::factory()->create();
+    $session = OrientationSession::factory()->create([
+        'orientation_programme_id' => $programme->id,
+        'department_id' => $user->department_id,
+        'topics' => 'Original topic',
+    ]);
+    $session->presenters()->attach($presenter, [
+        'presenter_employee_id' => $presenter->employee_id,
+        'presenter_name_en' => $presenter->name_en,
+        'presenter_name_ar' => $presenter->name_ar,
+    ]);
+    $presenter->update(['is_active' => false]);
+
+    $this->actingAs($user)->post('/orientation/draft', [
+        'presenter_ids' => [$presenter->id],
+        'topics' => 'Updated topic',
+    ])->assertSessionHasNoErrors();
+
+    expect($session->fresh()->presenters()->pluck('presenters.id')->all())->toBe([$presenter->id])
+        ->and($session->fresh()->topics)->toBe('Updated topic');
 });
 
 test('a non-custom duration clears contradictory custom duration data', function () {
@@ -147,6 +177,20 @@ test('new inactive references cannot be selected', function (string $field, stri
     'delivery method' => ['delivery_method_id', DeliveryMethod::class],
 ]);
 
+test('an inactive presenter cannot be selected for a draft', function () {
+    $user = draftRepresentative(['department_id' => Department::factory()]);
+    OrientationProgramme::factory()->open()->create();
+    $presenter = Presenter::factory()->create(['is_active' => false]);
+
+    $this->actingAs($user)
+        ->from('/orientation')
+        ->post('/orientation/draft', ['presenter_ids' => [$presenter->id]])
+        ->assertRedirect('/orientation')
+        ->assertSessionHasErrors('presenter_ids');
+
+    expect(OrientationSession::query()->exists())->toBeFalse();
+});
+
 test('draft saving rechecks the submission window', function () {
     $user = draftRepresentative(['department_id' => Department::factory()]);
     OrientationProgramme::factory()->open()->create([
@@ -156,7 +200,7 @@ test('draft saving rechecks the submission window', function () {
 
     $this->actingAs($user)
         ->from('/orientation')
-        ->post('/orientation/draft', ['representative_name' => 'Too Late'])
+        ->post('/orientation/draft', [])
         ->assertRedirect('/orientation')
         ->assertSessionHasErrors('form');
 
@@ -173,7 +217,7 @@ test('a submitted session cannot be overwritten as a draft', function () {
     ]);
 
     $this->actingAs($user)
-        ->post('/orientation/draft', ['representative_name' => 'Changed Presenter'])
+        ->post('/orientation/draft', [])
         ->assertForbidden();
 
     expect($session->refresh()->representative_name)->toBe('Original Presenter')
@@ -198,13 +242,13 @@ test('supplied draft fields receive localized validation', function () {
         ->withSession(['locale' => 'ar'])
         ->from('/orientation')
         ->post('/orientation/draft', [
-            'representative_name' => ['not text'],
+            'presenter_ids' => 'not a list',
             'topics' => str_repeat('x', 10001),
             'session_duration_id' => 'not an id',
         ])
         ->assertRedirect('/orientation')
         ->assertSessionHasErrors([
-            'representative_name' => 'يجب أن يكون حقل ممثل الإدارة نصاً.',
+            'presenter_ids' => 'قيمة حقل مقدمو الجلسة غير صالحة.',
             'topics' => 'يجب ألا يتجاوز حقل المواضيع عدد 10000 حرفاً.',
             'session_duration_id' => 'قيمة حقل مدة الجلسة غير صالحة.',
         ]);

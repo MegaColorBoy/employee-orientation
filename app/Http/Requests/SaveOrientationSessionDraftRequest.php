@@ -16,7 +16,8 @@ class SaveOrientationSessionDraftRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'representative_name' => ['nullable', 'string', 'max:255'],
+            'presenter_ids' => ['array', 'max:10'],
+            'presenter_ids.*' => ['integer', 'distinct'],
             'topics' => ['nullable', 'string', 'max:10000'],
             'session_duration_id' => ['nullable', 'integer'],
             'custom_duration' => ['nullable', 'string', 'max:255'],
@@ -28,7 +29,8 @@ class SaveOrientationSessionDraftRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'representative_name' => __('orientation.form.representative_name'),
+            'presenter_ids' => __('orientation.form.presenters'),
+            'presenter_ids.*' => __('orientation.form.presenter'),
             'topics' => __('orientation.form.topics'),
             'session_duration_id' => __('orientation.form.duration'),
             'custom_duration' => __('orientation.form.custom_duration'),
@@ -43,13 +45,15 @@ class SaveOrientationSessionDraftRequest extends FormRequest
             '*.string' => __('orientation.validation.string'),
             '*.max' => __('orientation.validation.max'),
             '*.integer' => __('orientation.validation.integer'),
+            '*.array' => __('orientation.validation.array'),
+            '*.distinct' => __('orientation.validation.distinct'),
         ];
     }
 
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'representative_name' => $this->trimmedStringOrOriginal('representative_name'),
+            'presenter_ids' => $this->input('presenter_ids', []),
             'topics' => $this->normalizedTopics(),
             'session_duration_id' => $this->integerOrNull('session_duration_id'),
             'custom_duration' => $this->trimmedStringOrOriginal('custom_duration'),

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
@@ -48,6 +49,35 @@ class OrientationSession extends Model
     public function representative(): BelongsTo
     {
         return $this->belongsTo(User::class, 'representative_user_id')->withTrashed();
+    }
+
+    public function presenters(): BelongsToMany
+    {
+        return $this->belongsToMany(Presenter::class)
+            ->withTrashed()
+            ->withPivot(['presenter_employee_id', 'presenter_name_en', 'presenter_name_ar'])
+            ->withTimestamps();
+    }
+
+    public function presenterNames(?string $locale = null): string
+    {
+        $locale ??= app()->getLocale();
+        $column = $locale === 'ar' ? 'presenter_name_ar' : 'presenter_name_en';
+        $names = $this->presenters
+            ->map(function (Model $presenter) use ($column): array {
+                $pivot = $presenter->getRelation('pivot');
+
+                return [
+                    'employee_id' => (string) $pivot->getAttribute('presenter_employee_id'),
+                    'name' => (string) $pivot->getAttribute($column),
+                ];
+            })
+            ->sortBy([['name', 'asc'], ['employee_id', 'asc']])
+            ->pluck('name')
+            ->filter()
+            ->values();
+
+        return $names->isNotEmpty() ? $names->implode(', ') : (string) $this->representative_name;
     }
 
     public function sessionDuration(): BelongsTo

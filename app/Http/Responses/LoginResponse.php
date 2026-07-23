@@ -39,7 +39,7 @@ class LoginResponse implements LoginResponseContract
             $user->hasAnyRole([
                 UserRoleName::SuperAdmin->value,
                 UserRoleName::ProgrammeAdmin->value,
-            ]) => '/admin',
+            ]) => '/'.config('admin.path', 'admin'),
             $user->hasRole(UserRoleName::DepartmentRepresentative->value) => '/orientation',
             default => null,
         };

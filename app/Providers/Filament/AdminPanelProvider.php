@@ -30,7 +30,7 @@ class AdminPanelProvider extends PanelProvider
         return $panel
             ->default()
             ->id('admin')
-            ->path('admin')
+            ->path((string) config('admin.path', 'admin'))
             ->login(Login::class)
             ->brandLogo(asset('images/moca-logo.png'))
             ->brandLogoHeight('2.25rem')

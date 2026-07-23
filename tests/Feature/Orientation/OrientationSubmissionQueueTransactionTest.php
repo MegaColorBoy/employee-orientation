@@ -4,7 +4,9 @@ use App\Actions\Orientation\SubmitOrientationSession;
 use App\Enums\UserRoleName;
 use App\Models\DeliveryMethod;
 use App\Models\Department;
+use App\Models\OperationalRecipient;
 use App\Models\OrientationProgramme;
+use App\Models\Presenter;
 use App\Models\SessionDuration;
 use App\Models\User;
 use Database\Seeders\RoleAndPermissionSeeder;
@@ -21,10 +23,13 @@ test('submission mail enters the database queue only after commit', function () 
     $representative->assignRole(UserRoleName::DepartmentRepresentative->value);
     $administrator = User::factory()->create();
     $administrator->assignRole(UserRoleName::ProgrammeAdmin->value);
+    $activeRecipients = OperationalRecipient::factory()->count(2)->create();
+    OperationalRecipient::factory()->create(['is_active' => false]);
+    $presenter = Presenter::factory()->create();
     $duration = SessionDuration::factory()->create();
     $method = DeliveryMethod::factory()->create();
     $submit = fn (): mixed => app(SubmitOrientationSession::class)->handle($representative, [
-        'representative_name' => 'Session Presenter',
+        'presenter_ids' => [$presenter->id],
         'topics' => 'Welcome and policies',
         'session_duration_id' => $duration->id,
         'custom_duration' => null,
@@ -40,5 +45,5 @@ test('submission mail enters the database queue only after commit', function () 
 
     DB::transaction($submit);
 
-    expect(DB::table('jobs')->count())->toBe(1);
+    expect(DB::table('jobs')->count())->toBe($activeRecipients->count());
 });

@@ -48,11 +48,18 @@ class OrientationSessionsTable
                     })
                     ->searchable(['title_en', 'title_ar'])
                     ->sortable(),
-                TextColumn::make('representative_name')
+                TextColumn::make('presenters')
                     ->label(__('admin.orientation_sessions.fields.presenter'))
                     ->extraCellAttributes(['dir' => 'auto'])
+                    ->state(fn (OrientationSession $record): string => $record->presenterNames())
                     ->placeholder(__('admin.orientation_sessions.not_available'))
-                    ->searchable(),
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->where(function (Builder $query) use ($search): void {
+                        $query->where('representative_name', 'like', "%{$search}%")
+                            ->orWhereHas('presenters', fn (Builder $presenters): Builder => $presenters
+                                ->where('orientation_session_presenter.presenter_name_en', 'like', "%{$search}%")
+                                ->orWhere('orientation_session_presenter.presenter_name_ar', 'like', "%{$search}%")
+                                ->orWhere('orientation_session_presenter.presenter_employee_id', 'like', "%{$search}%"));
+                    })),
                 TextColumn::make('status')
                     ->label(__('admin.orientation_sessions.fields.status'))
                     ->badge()

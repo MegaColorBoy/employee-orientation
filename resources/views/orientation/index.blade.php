@@ -4,20 +4,25 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ __('orientation.page_title') }} | {{ config('app.name') }}</title>
+    <link rel="stylesheet" href="{{ asset('vendor/slim-select/4.0.7/slimselect.min.css') }}">
+    <x-sweet-alert-assets />
     <style>
         * { box-sizing: border-box; }
         body { margin: 0; color: #1c2b40; background: #f2f4f8; font-family: "Segoe UI", "IBM Plex Sans Arabic", Tahoma, sans-serif; }
         .page { width: min(58rem, calc(100% - 2rem)); margin: 0 auto; padding: 2rem 0 4rem; }
-        .hero { padding: clamp(1.75rem, 5vw, 3rem); border-radius: 1rem; color: #fff; background: #1f497d; }
-        .institutional-brand { width: min(100%, 46rem); margin-bottom: 2rem; padding: .65rem 1rem; border-radius: .65rem; background: #fff; }
-        .institutional-brand img { display: block; width: 100%; height: auto; }
-        .hero-top { display: flex; align-items: start; justify-content: space-between; gap: 1.5rem; }
+        .orientation-brand { display: flex; justify-content: center; margin-bottom: 1.35rem; padding-inline: 1rem; }
+        .orientation-brand img { display: block; width: min(28rem, 100%); height: auto; }
+        .hero { position: relative; overflow: hidden; padding: clamp(1.5rem, 4vw, 2.5rem); border-radius: 1rem; color: #fff; background: linear-gradient(135deg, #173a65 0%, #1f497d 68%, #2d5d93 100%); }
+        .hero::after { position: absolute; inset: auto -5rem -8rem auto; width: 20rem; height: 20rem; border: 1px solid rgba(255, 255, 255, .08); border-radius: 50%; content: ""; pointer-events: none; }
+        .hero-layout { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: clamp(1.5rem, 4vw, 3rem); }
+        .hero-content { max-width: 40rem; padding-block: .35rem; }
         .eyebrow { margin: 0 0 .65rem; color: #c7d5ea; font-size: .75rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
         h1 { max-width: 22ch; margin: 0; font-size: clamp(1.8rem, 4vw, 2.7rem); line-height: 1.12; }
-        .hero-copy { margin: 1rem 0 0; color: #dce7f4; line-height: 1.65; }
-        .hero-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: .55rem; }
-        .ghost-button { padding: .65rem .9rem; border: 1px solid rgba(255, 255, 255, .4); border-radius: .6rem; color: #fff; background: transparent; font: inherit; cursor: pointer; }
-        .ghost-button:hover { background: rgba(255, 255, 255, .1); }
+        .hero-copy { max-width: 36rem; margin: 1rem 0 0; color: #dce7f4; line-height: 1.65; }
+        .hero-actions { display: grid; gap: .6rem; }
+        .hero-actions form { display: flex; }
+        .ghost-button { display: inline-flex; align-items: center; justify-content: center; width: 7.5rem; min-height: 2.75rem; padding: .55rem .75rem; border: 1px solid #fff; border-radius: .6rem; color: #1f497d; background: #fff; font: inherit; font-weight: 700; text-align: center; cursor: pointer; }
+        .ghost-button:hover { color: #173a65; background: #edf2f8; }
         .ghost-button:focus-visible { border-color: #fff; outline-color: #fff; }
         .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; }
         .card { padding: 1.5rem; border: 1px solid #dde3ec; border-radius: .9rem; background: #fff; box-shadow: 0 .8rem 2rem rgba(31, 73, 125, .07); }
@@ -54,9 +59,13 @@
         [hidden] { display: none !important; }
         @media (max-width: 42rem) {
             .page { width: 100%; padding-top: 0; }
+            .orientation-brand { margin: 1.25rem 1rem; }
             .hero { border-radius: 0; }
-            .hero-top { display: block; }
-            .hero-actions { justify-content: start; margin-top: 1.25rem; }
+            .hero-layout { grid-template-columns: 1fr; gap: 1.5rem; }
+            .hero-content { padding-block: 0; }
+            .hero-actions { display: flex; }
+            .hero-actions form { flex: 1; }
+            .ghost-button { width: 100%; }
             .grid, .form-grid { grid-template-columns: 1fr; }
             .grid, .form-card { margin-inline: 1rem; }
             .card.full, .field.full { grid-column: auto; }
@@ -66,12 +75,12 @@
 </head>
 <body>
     <main class="page">
+        <div class="orientation-brand">
+            <x-moca-logo />
+        </div>
         <header class="hero">
-            <div class="institutional-brand">
-                <x-moca-logo />
-            </div>
-            <div class="hero-top">
-                <div>
+            <div class="hero-layout">
+                <div class="hero-content">
                     <p class="eyebrow">{{ __('orientation.eyebrow') }}</p>
                     <h1>{{ __('orientation.heading') }}</h1>
                     <p class="hero-copy">{{ __('orientation.intro') }}</p>
@@ -88,14 +97,6 @@
                 </div>
             </div>
         </header>
-
-        @if (session('status'))
-            <div class="alert success" role="status">{{ session('status') }}</div>
-        @endif
-
-        @if ($errors->has('form') && ! in_array($state, ['ready', 'draft'], true))
-            <div class="alert danger" role="alert">{{ $errors->first('form') }}</div>
-        @endif
 
         <section class="grid" aria-label="{{ __('orientation.page_title') }}">
             <article class="card">
@@ -148,16 +149,6 @@
                 <h2 id="session-form-heading">{{ __('orientation.form.heading') }}</h2>
                 <p class="form-hint">{{ __('orientation.form.hint') }}</p>
 
-                @if ($errors->any())
-                    <div id="validation-errors" class="alert danger" role="alert" tabindex="-1">
-                        <ul>
-                            @foreach ($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
-
                 <form method="POST" action="{{ route('orientation.draft') }}">
                     @csrf
                     <div class="form-grid">
@@ -166,9 +157,17 @@
                         <input id="department" class="control locked" value="{{ $department->localizedTitle() }}" dir="auto" readonly>
                     </div>
                     <div class="field">
-                        <label for="representative_name">{{ __('orientation.form.representative_name') }}</label>
-                        <input id="representative_name" name="representative_name" class="control" value="{{ old('representative_name', $session?->representative_name) }}" placeholder="{{ __('orientation.form.representative_placeholder') }}" dir="auto" required @error('representative_name') aria-invalid="true" aria-describedby="representative-name-error" @enderror>
-                        @error('representative_name') <span id="representative-name-error" class="error">{{ $message }}</span> @enderror
+                        @php($selectedPresenterIds = collect(old('presenter_ids', $session?->presenters->modelKeys() ?? []))->map(fn ($id) => (string) $id)->all())
+                        <label for="presenter_ids">{{ __('orientation.form.presenters') }}</label>
+                        <select id="presenter_ids" name="presenter_ids[]" class="control" multiple @error('presenter_ids') aria-invalid="true" aria-describedby="presenters-error" @enderror>
+                            @foreach ($presenters as $presenter)
+                                <option value="{{ $presenter->id }}" @selected(in_array((string) $presenter->id, $selectedPresenterIds, true))>
+                                    {{ $presenter->localizedName() }} ({{ $presenter->employee_id }}){{ $presenter->is_active && ! $presenter->trashed() ? '' : ' - '.__('orientation.form.presenter_unavailable') }}
+                                </option>
+                            @endforeach
+                        </select>
+                        @error('presenter_ids') <span id="presenters-error" class="error">{{ $message }}</span> @enderror
+                        @error('presenter_ids.*') <span class="error">{{ $message }}</span> @enderror
                     </div>
                     <div class="field full">
                         <label for="topics">{{ __('orientation.form.topics') }}</label>
@@ -221,7 +220,7 @@
                             class="submit-button"
                             type="submit"
                             formaction="{{ route('orientation.submit') }}"
-                            onclick="return confirm(@js(__('orientation.form.submit_confirm')))"
+                            data-sweet-confirm="{{ __('orientation.form.submit_confirm') }}"
                         >{{ __('orientation.form.submit') }}</button>
                         <span class="step-note">{{ __('orientation.form.step_notice') }}</span>
                     </div>
@@ -238,8 +237,8 @@
                         <span class="value"><bdi dir="auto">{{ $department->localizedTitle() }}</bdi></span>
                     </div>
                     <div class="field">
-                        <span class="label">{{ __('orientation.form.representative_name') }}</span>
-                        <span class="value"><bdi dir="auto">{{ $session->representative_name }}</bdi></span>
+                        <span class="label">{{ __('orientation.form.presenters') }}</span>
+                        <span class="value"><bdi dir="auto">{{ $session->presenterNames() }}</bdi></span>
                     </div>
                     <div class="field full">
                         <span class="label">{{ __('orientation.form.topics') }}</span>
@@ -280,6 +279,7 @@
         @endif
     </main>
 
+    <script src="{{ asset('vendor/slim-select/4.0.7/slimselect.min.js') }}" defer></script>
     <script>
         const duration = document.getElementById('session_duration_id');
         const customDuration = document.getElementById('custom_duration');
@@ -298,7 +298,25 @@
         duration?.addEventListener('change', updateCustomDuration);
         updateCustomDuration();
 
-        document.getElementById('validation-errors')?.focus();
+        window.addEventListener('DOMContentLoaded', () => {
+            const presenterSelect = document.getElementById('presenter_ids');
+
+            if (presenterSelect && window.SlimSelect) {
+                new SlimSelect({
+                    select: presenterSelect,
+                    settings: {
+                        closeOnSelect: false,
+                        maxSelected: 10,
+                        placeholderText: @js(__('orientation.form.presenter_placeholder')),
+                        searchPlaceholder: @js(__('orientation.form.presenter_search')),
+                        searchText: @js(__('orientation.form.presenter_no_results')),
+                        maxValuesMessage: @js(__('orientation.form.presenter_limit')),
+                    },
+                });
+            }
+        });
+
     </script>
+    <x-sweet-alerts :status="session('status')" :messages="$errors->all()" />
 </body>
 </html>

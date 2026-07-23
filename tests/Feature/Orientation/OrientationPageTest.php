@@ -5,6 +5,7 @@ use App\Models\DeliveryMethod;
 use App\Models\Department;
 use App\Models\OrientationProgramme;
 use App\Models\OrientationSession;
+use App\Models\Presenter;
 use App\Models\SessionDuration;
 use App\Models\User;
 use Database\Seeders\RoleAndPermissionSeeder;
@@ -31,6 +32,8 @@ test('a representative without a department sees the assignment state', function
         ->get('/orientation')
         ->assertOk()
         ->assertSee('/images/moca-logo.png', false)
+        ->assertSee('/vendor/sweetalert2/11.26.25/sweetalert2.min.css', false)
+        ->assertSee('/vendor/sweetalert2/11.26.25/sweetalert2.all.min.js', false)
         ->assertSee('Department assignment required');
 });
 
@@ -110,6 +113,11 @@ test('a representative can switch to Arabic with rtl presentation', function () 
         'title_en' => 'Current Programme',
         'title_ar' => 'البرنامج الحالي',
     ]);
+    Presenter::factory()->create([
+        'employee_id' => 'EMP-100',
+        'name_en' => 'Amina Presenter',
+        'name_ar' => 'أمينة مقدمة الجلسة',
+    ]);
 
     $this->actingAs($user)
         ->from('/orientation')
@@ -121,8 +129,8 @@ test('a representative can switch to Arabic with rtl presentation', function () 
         ->assertOk()
         ->assertSee('dir="rtl"', false)
         ->assertSee('<bdi dir="auto">التحول الرقمي</bdi>', false)
-        ->assertSee('id="representative_name" name="representative_name" class="control"', false)
-        ->assertSee('placeholder="اسم مقدم الجلسة" dir="auto" required', false)
+        ->assertSee('id="presenter_ids" name="presenter_ids[]" class="control" multiple', false)
+        ->assertSee('أمينة مقدمة الجلسة (EMP-100)')
         ->assertSee('id="topics" name="topics" class="control"', false)
         ->assertSee('placeholder="أدخل موضوعاً واحداً في كل سطر" dir="auto" required', false)
         ->assertSee('id="custom_duration"', false)
@@ -130,7 +138,7 @@ test('a representative can switch to Arabic with rtl presentation', function () 
         ->assertSee('مساحة عمل جلسة تعريف الإدارة')
         ->assertSee('التحول الرقمي')
         ->assertSee('البرنامج الحالي')
-        ->assertSee('ممثل الإدارة');
+        ->assertSee('مقدمو الجلسة');
 });
 
 test('unsupported locales are rejected', function () {
@@ -145,10 +153,17 @@ test('the form lists active references and preserves a selected inactive referen
     $activeDuration = SessionDuration::factory()->create(['title_en' => 'Active duration', 'is_active' => true]);
     $inactiveDuration = SessionDuration::factory()->inactive()->create(['title_en' => 'Historical duration']);
     $inactiveMethod = DeliveryMethod::factory()->inactive()->create(['title_en' => 'Hidden method']);
-    OrientationSession::factory()->create([
+    $activePresenter = Presenter::factory()->create(['name_en' => 'Active presenter']);
+    $inactivePresenter = Presenter::factory()->create(['name_en' => 'Historical presenter', 'is_active' => false]);
+    $session = OrientationSession::factory()->create([
         'orientation_programme_id' => $programme->id,
         'department_id' => $user->department_id,
         'session_duration_id' => $inactiveDuration->id,
+    ]);
+    $session->presenters()->attach($inactivePresenter, [
+        'presenter_employee_id' => $inactivePresenter->employee_id,
+        'presenter_name_en' => $inactivePresenter->name_en,
+        'presenter_name_ar' => $inactivePresenter->name_ar,
     ]);
 
     $this->actingAs($user)
@@ -156,5 +171,9 @@ test('the form lists active references and preserves a selected inactive referen
         ->assertOk()
         ->assertSee('Active duration')
         ->assertSee('Historical duration')
-        ->assertDontSee('Hidden method');
+        ->assertDontSee('Hidden method')
+        ->assertSee('Active presenter')
+        ->assertSee('Historical presenter')
+        ->assertSee('vendor/slim-select/4.0.7/slimselect.min.css', false)
+        ->assertSee('vendor/slim-select/4.0.7/slimselect.min.js', false);
 });

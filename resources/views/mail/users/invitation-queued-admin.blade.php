@@ -2,7 +2,7 @@
 <div dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}" style="text-align: {{ app()->getLocale() === 'ar' ? 'right' : 'left' }};">
 <h1>{{ $isResend ? __('mail.invitation_admin.heading_requeued') : __('mail.invitation_admin.heading_queued') }}</h1>
 
-<p>{!! __('mail.invitation_admin.greeting', ['name' => '<bdi dir="auto">'.e($administratorName).'</bdi>']) !!}</p>
+<p>{{ __('mail.invitation_admin.greeting') }}</p>
 
 <p>{!! __('mail.invitation_admin.confirmation', [
     'name' => '<bdi dir="auto">'.e($recipientName).'</bdi>',

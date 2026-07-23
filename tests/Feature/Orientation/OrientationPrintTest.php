@@ -5,6 +5,7 @@ use App\Models\DeliveryMethod;
 use App\Models\Department;
 use App\Models\OrientationProgramme;
 use App\Models\OrientationSession;
+use App\Models\Presenter;
 use App\Models\SessionDuration;
 use App\Models\User;
 use Database\Seeders\RoleAndPermissionSeeder;
@@ -42,15 +43,21 @@ test('a representative can print their submitted session', function () {
     $programme = OrientationProgramme::factory()->open()->create(['title_en' => 'July Programme']);
     $duration = SessionDuration::factory()->create(['title_en' => 'Custom duration', 'is_custom' => true]);
     $method = DeliveryMethod::factory()->create(['title_en' => 'In person']);
-    OrientationSession::factory()->submitted()->create([
+    $presenter = Presenter::factory()->create(['name_en' => 'Alex Presenter']);
+    $session = OrientationSession::factory()->submitted()->create([
         'orientation_programme_id' => $programme->id,
         'department_id' => $user->department_id,
         'submitted_by_user_id' => $user->id,
-        'representative_name' => 'Alex Presenter',
+        'representative_name' => null,
         'topics' => "Welcome\nPolicies",
         'session_duration_id' => $duration->id,
         'custom_duration' => '75 minutes',
         'delivery_method_id' => $method->id,
+    ]);
+    $session->presenters()->attach($presenter, [
+        'presenter_employee_id' => $presenter->employee_id,
+        'presenter_name_en' => $presenter->name_en,
+        'presenter_name_ar' => $presenter->name_ar,
     ]);
 
     $this->actingAs($user)
@@ -99,7 +106,7 @@ test('drafts and another departments sessions are not printable', function () {
         ->assertDontSee('Other Department Presenter');
 });
 
-test('a closed programme submitted session remains printable', function () {
+test('a legacy closed programme submission without pivots remains printable', function () {
     $user = printRepresentative(['department_id' => Department::factory()]);
     $programme = OrientationProgramme::factory()->closed()->create(['title_en' => 'Completed Programme']);
     OrientationSession::factory()->submitted()->create([
@@ -141,11 +148,20 @@ test('the Arabic print view is RTL and safely escapes submitted content', functi
         'title_en' => 'Current Programme',
         'title_ar' => 'البرنامج الحالي',
     ]);
-    OrientationSession::factory()->submitted()->create([
+    $presenter = Presenter::factory()->create([
+        'name_en' => 'Presenter',
+        'name_ar' => '<script>presenter</script>',
+    ]);
+    $session = OrientationSession::factory()->submitted()->create([
         'orientation_programme_id' => $programme->id,
         'department_id' => $user->department_id,
-        'representative_name' => '<script>presenter</script>',
+        'representative_name' => null,
         'topics' => "<script>alert('x')</script>\nسياسات العمل",
+    ]);
+    $session->presenters()->attach($presenter, [
+        'presenter_employee_id' => $presenter->employee_id,
+        'presenter_name_en' => $presenter->name_en,
+        'presenter_name_ar' => $presenter->name_ar,
     ]);
 
     $this->actingAs($user)

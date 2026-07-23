@@ -15,7 +15,7 @@ Route::get('/', function (Request $request) {
 
     if ($user instanceof User) {
         $destination = match (true) {
-            $user->hasAnyRole([UserRoleName::SuperAdmin->value, UserRoleName::ProgrammeAdmin->value]) => '/admin',
+            $user->hasAnyRole([UserRoleName::SuperAdmin->value, UserRoleName::ProgrammeAdmin->value]) => '/'.config('admin.path', 'admin'),
             $user->hasRole(UserRoleName::DepartmentRepresentative->value) => '/orientation',
             default => null,
         };
@@ -44,12 +44,14 @@ Route::get('/orientation/print', [OrientationController::class, 'printView'])
     ->middleware(['auth', EnsureUserIsActive::class, 'can:submit_department_orientation_session'])
     ->name('orientation.print');
 
-Route::middleware(['auth', EnsureUserIsActive::class, 'can:access_admin_panel'])->group(function () {
-    Route::get('/admin/orientation-session-reports/{orientationSession}/print', [AdminOrientationSessionPrintController::class, 'individual'])
-        ->name('admin.orientation-sessions.print');
-    Route::get('/admin/orientation-programme-reports/{orientationProgramme}/print', [AdminOrientationSessionPrintController::class, 'consolidated'])
-        ->name('admin.orientation-sessions.print-programme');
-});
+Route::prefix((string) config('admin.path', 'admin'))
+    ->middleware(['auth', EnsureUserIsActive::class, 'can:access_admin_panel'])
+    ->group(function () {
+        Route::get('/orientation-session-reports/{orientationSession}/print', [AdminOrientationSessionPrintController::class, 'individual'])
+            ->name('admin.orientation-sessions.print');
+        Route::get('/orientation-programme-reports/{orientationProgramme}/print', [AdminOrientationSessionPrintController::class, 'consolidated'])
+            ->name('admin.orientation-sessions.print-programme');
+    });
 
 Route::post('/locale/{locale}', LocaleController::class)
     ->name('locale.update');

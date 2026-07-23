@@ -9,8 +9,8 @@ This guide explains how to create and onboard local users for each application r
 | Service | URL |
 |---|---|
 | Application login | <http://localhost:8080/login> |
-| Filament admin login | <http://localhost:8080/admin/login> |
-| User administration | <http://localhost:8080/admin/users> |
+| Filament admin login | <http://localhost:8080/admin/login> by default |
+| User administration | <http://localhost:8080/admin/users> by default |
 | Mailpit | <http://localhost:8025> |
 
 The Docker queue worker must be running for invitation emails to reach Mailpit:
@@ -31,7 +31,7 @@ Programme administrators can see and manage department representatives only. The
 
 ## 4. Common Creation Flow
 
-1. Sign in at <http://localhost:8080/admin/login>.
+1. Sign in at the configured Filament administration path (`/admin/login` by default).
 2. Open **Users**.
 3. Select **New user**.
 4. Enter the user's name, username, and email address.

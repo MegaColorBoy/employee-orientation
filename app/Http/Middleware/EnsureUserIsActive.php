@@ -29,7 +29,8 @@ class EnsureUserIsActive
             return response()->json(['message' => __('auth.errors.unauthenticated')], 401);
         }
 
-        $loginPath = $request->is('admin', 'admin/*') ? '/admin/login' : '/login';
+        $adminPath = (string) config('admin.path', 'admin');
+        $loginPath = $request->is($adminPath, $adminPath.'/*') ? '/'.$adminPath.'/login' : '/login';
 
         return redirect($loginPath)->withErrors([
             'login' => __('auth.errors.session_unavailable'),

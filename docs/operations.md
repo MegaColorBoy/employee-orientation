@@ -17,7 +17,8 @@ Check container state and application HTTP responses:
 ```bash
 docker compose ps
 curl --fail --silent --show-error --output /dev/null http://localhost:8080/up
-test "$(curl --silent --show-error --output /dev/null --write-out '%{redirect_url}' http://localhost:8080/admin)" = http://localhost:8080/admin/login
+ADMIN_PANEL_PATH="${ADMIN_PANEL_PATH:-admin}"; ADMIN_PANEL_PATH="${ADMIN_PANEL_PATH#/}"; ADMIN_PANEL_PATH="/${ADMIN_PANEL_PATH%/}"
+test "$(curl --silent --show-error --output /dev/null --write-out '%{redirect_url}' "http://localhost:8080${ADMIN_PANEL_PATH}")" = "http://localhost:8080${ADMIN_PANEL_PATH}/login"
 curl --fail --silent --show-error --output /dev/null http://localhost:8025/
 docker compose exec app php artisan migrate:status
 docker compose exec app php artisan schedule:list
@@ -25,12 +26,12 @@ docker compose exec app php artisan queue:failed
 docker compose logs app nginx queue scheduler
 ```
 
-The `/up` and Mailpit checks must succeed. The unauthenticated `/admin` check asserts its redirect target is the local admin login URL. Follow it in a browser and sign in as the explicitly created super administrator. `mysql`, `app`, `queue`, and `scheduler` must be running, and `app` and `nginx` must be healthy. Scheduler logs and `schedule:list` must show the export-prune and activity-log cleanup schedules.
+The `/up` and Mailpit checks must succeed. Set the shell `ADMIN_PANEL_PATH` to the deployed value before running the check; it defaults to `/admin` and is normalized to include one leading slash. The unauthenticated administration-path check asserts its redirect target is the corresponding login URL. Follow it in a browser and sign in as the explicitly created super administrator. `mysql`, `app`, `queue`, and `scheduler` must be running, and `app` and `nginx` must be healthy. Scheduler logs and `schedule:list` must show the export-prune and activity-log cleanup schedules.
 
 Complete these authenticated functional checks after a fresh deployment and every release:
 
 1. Open `/admin`, sign in, and confirm the dashboard loads without a server error.
-2. Create or use controlled test data, complete a representative submission, and confirm the database queue processes the notification and Mailpit receives it. Check queue logs and `queue:failed`; do not use real recipient data locally.
+2. Create or use controlled test presenters and operational recipients, complete a representative submission, and confirm the database queue processes one notification for each active configured recipient. Check Mailpit, queue logs, and `queue:failed`; do not use real recipient data locally.
 3. Open the representative print view at `/orientation/print` for a submitted controlled record and use the admin individual/consolidated print actions. Confirm printable content and authorization; drafts must not be exposed as submitted records.
 4. Run a CSV export from the filtered admin orientation-session table, download it as its owner, confirm the expected filtered rows, UTF-8 content, and formula-safe cells, then remove test output if retention cannot wait.
 5. Confirm a different user cannot download the private export and that unauthorized users cannot access admin print/export actions.
@@ -40,6 +41,10 @@ Print and export checks require authenticated, role-appropriate records and cann
 ## Queue Policy
 
 The application uses Laravel's database queue for invitation, password-reset, and orientation-session submission emails. Required mailables and notifications are dispatched after the surrounding database transaction commits.
+
+Operational administrator messages use the active addresses configured by a super administrator under **Settings > Operational recipients**. They do not fall back to users holding an administrator role. Submission remains successful with no active recipients, and an invitation still sends its credential message to the invited user when no operational confirmation recipient exists. Up to 50 addresses may be active; inactive and archived rows do not count toward that limit. Every active address receives a separate encrypted job so recipients are not disclosed to one another.
+
+Invitation credential links and password-reset links are never routed to operational recipients. Before testing administrator notifications, verify the intended active rows and remove or deactivate temporary addresses afterward.
 
 The supported worker policy is:
 

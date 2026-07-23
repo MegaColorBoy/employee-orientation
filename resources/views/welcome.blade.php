@@ -88,7 +88,7 @@
                 <article class="workspace admin">
                     <h3 class="workspace-label">{{ __('landing.administrator.title') }}</h3>
                     <p>{{ __('landing.administrator.description') }}</p>
-                    <a class="access-link" href="{{ url('/admin/login') }}">{{ __('landing.administrator.action') }}</a>
+                    <a class="access-link" href="{{ route('filament.admin.auth.login') }}">{{ __('landing.administrator.action') }}</a>
                 </article>
             </div>
         </section>

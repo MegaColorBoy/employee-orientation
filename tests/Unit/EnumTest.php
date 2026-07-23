@@ -27,7 +27,7 @@ test('domain enum values remain stable', function () {
     ])->and(array_column(AuthenticationMethod::cases(), 'value'))->toBe([
         'local',
         'oidc',
-    ])->and(PermissionName::cases())->toHaveCount(10);
+    ])->and(PermissionName::cases())->toHaveCount(11);
 });
 
 test('domain enums provide localized labels', function () {
