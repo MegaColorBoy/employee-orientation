@@ -57,7 +57,7 @@ docker compose exec app composer analyse
 docker compose exec app composer format:check
 
 # Clear cached configuration while changing .env values
-docker compose exec app php artisan optimize:clear
+docker compose exec app php artisan config:clear
 
 # Start the optional Keycloak service
 docker compose --profile oidc up -d keycloak
@@ -77,10 +77,19 @@ The Composer `setup` and `dev` scripts are host-tool conveniences, not substitut
 
 Configure a Docker Compose PHP CLI interpreter using the `app` service. Set the project path mapping to `/var/www/html` and use the repository's `composer.json` and `phpunit.xml` files.
 
-## Operations
+## Documentation
 
-Fresh deployment, release migration, and rollback procedures are documented in [`docs/deployment.md`](docs/deployment.md).
-
-Health checks, smoke tests, backups, queue recovery, scheduler checks, and retention are documented in [`docs/operations.md`](docs/operations.md).
-
-Production hardening, trusted hosts, secure cookies, CSP compatibility, correlation IDs, sensitive-data handling, and audit retention are documented in [`docs/security.md`](docs/security.md).
+| Guide | Purpose |
+|---|---|
+| [`docs/configuration.md`](docs/configuration.md) | Production environment, database, session, queue, mail, logging, files, and security configuration |
+| [`docs/authentication-modes.md`](docs/authentication-modes.md) | Local, hybrid, OIDC, and emergency-login behavior |
+| [`docs/oidc-configuration.md`](docs/oidc-configuration.md) | Provider registration, claims, environment values, preflight, and acceptance boundaries |
+| [`docs/roles-and-permissions.md`](docs/roles-and-permissions.md) | Role matrix, policy restrictions, destinations, and OIDC provisioning |
+| [`docs/plesk-deployment.md`](docs/plesk-deployment.md) | Plesk PHP-FPM/nginx deployment, queue, scheduler, release, and rollback |
+| [`docs/troubleshooting.md`](docs/troubleshooting.md) | Authentication, OIDC, routing, queue, mail, scheduler, export, and recovery diagnostics |
+| [`docs/deployment.md`](docs/deployment.md) | Docker release migration and rollback procedures |
+| [`docs/operations.md`](docs/operations.md) | Health checks, smoke tests, backups, queue recovery, scheduler checks, and retention |
+| [`docs/security.md`](docs/security.md) | Trusted hosts, proxies, HTTPS, CSP, correlation IDs, sensitive data, and audit retention |
+| [`docs/workspace-one-staging.md`](docs/workspace-one-staging.md) | Workspace ONE staging acceptance, production promotion, and rollback gates |
+| [`docs/keycloak-development.md`](docs/keycloak-development.md) | Local synthetic Keycloak provider setup |
+| [`user-onboarding-guide.md`](user-onboarding-guide.md) | User creation, invitations, account actions, and role onboarding |

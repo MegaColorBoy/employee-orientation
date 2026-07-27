@@ -75,6 +75,21 @@ test('OIDC claim guard rejects a UserInfo subject mismatch', function (array $us
     'different subject' => [['sub' => 'different']],
 ]);
 
+test('OIDC claim guard can use validated ID-token claims without UserInfo', function () {
+    $identity = app(OidcClaimGuard::class)->normalize(validOidcClaims(), null, secureOidcFlow());
+
+    expect($identity->issuer)->toBe('https://issuer.example.test')
+        ->and($identity->subject)->toBe('subject')
+        ->and($identity->email)->toBe('person@example.test');
+});
+
+test('OIDC claim guard requires the validated issuer claim', function () {
+    $claims = validOidcClaims();
+    unset($claims['iss']);
+
+    app(OidcClaimGuard::class)->normalize($claims, null, secureOidcFlow());
+})->throws(UnexpectedValueException::class);
+
 test('OIDC flow state rejects missing nonce or PKCE verifier', function (array $values) {
     OidcFlowState::fromArray($values);
 })->throws(InvalidArgumentException::class)->with([

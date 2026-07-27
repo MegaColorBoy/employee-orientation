@@ -233,7 +233,27 @@ test('OIDC routes are unavailable in local mode or with incomplete configuration
     'local mode' => [['authentication.mode' => 'local']],
     'disabled' => [['authentication.oidc.enabled' => false]],
     'missing issuer' => [['authentication.oidc.issuer' => null]],
-    'unsupported client authentication' => [['authentication.oidc.client_auth_method' => 'client_secret_post']],
+    'unsupported client authentication' => [['authentication.oidc.client_auth_method' => 'private_key_jwt']],
+    'unsupported signing algorithm' => [['authentication.oidc.id_token_signing_alg' => 'none']],
+]);
+
+test('OIDC availability supports confidential and public provider registrations', function (array $configuration) {
+    config($configuration);
+    app()->instance(OidcClient::class, fakeOidcClient());
+
+    $this->get('/auth/oidc/redirect')->assertRedirectContains('https://issuer.example.test/authorize');
+})->with([
+    'client secret POST' => [[
+        'authentication.oidc.client_auth_method' => 'client_secret_post',
+    ]],
+    'client secret JWT' => [[
+        'authentication.oidc.client_auth_method' => 'client_secret_jwt',
+    ]],
+    'public PKCE client without secret or provider logout' => [[
+        'authentication.oidc.client_auth_method' => 'none',
+        'authentication.oidc.client_secret' => null,
+        'authentication.oidc.post_logout_redirect_uri' => null,
+    ]],
 ]);
 
 test('OIDC redirect is available in OIDC-only mode', function () {

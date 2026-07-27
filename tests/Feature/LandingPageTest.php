@@ -12,6 +12,8 @@ beforeEach(function () {
 });
 
 test('the landing page presents both localized access portals', function () {
+    config()->set('authentication.mode', 'local');
+
     $this->get('/')
         ->assertOk()
         ->assertSee('dir="ltr"', false)

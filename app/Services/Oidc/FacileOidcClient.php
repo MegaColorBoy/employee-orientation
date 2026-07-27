@@ -6,6 +6,7 @@ use App\Contracts\OidcClient;
 use App\Support\Oidc\OidcClaimGuard;
 use App\Support\Oidc\OidcFlowState;
 use App\Support\Oidc\OidcIdentity;
+use App\Support\Oidc\OidcProviderConfiguration;
 use App\Support\PsrSimpleCache;
 use Facile\JoseVerifier\JWK\JwksProviderBuilder;
 use Facile\OpenIDClient\Client\ClientBuilder;
@@ -22,7 +23,10 @@ use Symfony\Component\HttpClient\Psr18Client;
 
 class FacileOidcClient implements OidcClient
 {
-    public function __construct(private readonly OidcClaimGuard $claimGuard) {}
+    public function __construct(
+        private readonly OidcClaimGuard $claimGuard,
+        private readonly OidcProviderConfiguration $configuration,
+    ) {}
 
     public function authorizationUrl(OidcFlowState $flow): string
     {
@@ -49,7 +53,13 @@ class FacileOidcClient implements OidcClient
         /** @var array<string, mixed> $claims */
         $claims = $tokenSet->claims();
 
-        $userInfo = (new UserInfoServiceBuilder)->build()->getUserInfo($client, $tokenSet);
+        $userInfo = $this->configuration->usesUserInfo()
+            ? (new UserInfoServiceBuilder)->build()->getUserInfo(
+                $client,
+                $tokenSet,
+                $this->configuration->userInfoUsesBody(),
+            )
+            : null;
 
         return $this->claimGuard->normalize($claims, $userInfo, $flow);
     }
@@ -58,14 +68,15 @@ class FacileOidcClient implements OidcClient
     {
         $metadata = $this->client()->getIssuer()->getMetadata()->toArray();
         $endpoint = $metadata['end_session_endpoint'] ?? null;
+        $postLogoutRedirectUri = $this->configuration->postLogoutRedirectUri();
 
-        if (! is_string($endpoint) || $endpoint === '') {
+        if (! is_string($endpoint) || $endpoint === '' || $postLogoutRedirectUri === null) {
             return null;
         }
 
         return $endpoint.'?'.http_build_query([
             'client_id' => config('authentication.oidc.client_id'),
-            'post_logout_redirect_uri' => config('authentication.oidc.post_logout_redirect_uri'),
+            'post_logout_redirect_uri' => $postLogoutRedirectUri,
             'state' => $state,
         ]);
     }
@@ -85,15 +96,22 @@ class FacileOidcClient implements OidcClient
         $issuer = (new IssuerBuilder)
             ->setMetadataProviderBuilder($metadataProvider)
             ->setJwksProviderBuilder($jwksProvider)
-            ->build(rtrim((string) config('authentication.oidc.issuer'), '/').'/.well-known/openid-configuration');
-        $metadata = ClientMetadata::fromArray([
+            ->build($this->configuration->discoveryUrl());
+        $issuerMetadata = $issuer->getMetadata()->toArray();
+        $this->configuration->assertSupports($issuerMetadata);
+        $clientMetadata = [
             'client_id' => (string) config('authentication.oidc.client_id'),
-            'client_secret' => (string) config('authentication.oidc.client_secret'),
-            'token_endpoint_auth_method' => (string) config('authentication.oidc.client_auth_method'),
+            'token_endpoint_auth_method' => $this->configuration->clientAuthMethod(),
             'redirect_uris' => [(string) config('authentication.oidc.redirect_uri')],
             'response_types' => ['code'],
-            'id_token_signed_response_alg' => 'RS256',
-        ]);
+            'id_token_signed_response_alg' => $this->configuration->signingAlgorithm(),
+        ];
+
+        if ($this->configuration->clientAuthMethod() !== 'none') {
+            $clientMetadata['client_secret'] = (string) config('authentication.oidc.client_secret');
+        }
+
+        $metadata = ClientMetadata::fromArray($clientMetadata);
 
         return (new ClientBuilder)
             ->setIssuer($issuer)

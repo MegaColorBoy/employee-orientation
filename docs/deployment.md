@@ -74,7 +74,7 @@ docker compose run --rm --no-deps assets npm ci
 docker compose run --rm --no-deps assets npm run build
 docker compose up -d mysql mailpit
 docker compose run --rm app php artisan migrate --force
-docker compose run --rm --no-deps app php artisan optimize:clear
+docker compose run --rm --no-deps app php artisan optimize:clear --except=cache
 docker compose up -d app
 docker compose up -d scheduler nginx phpmyadmin
 docker compose exec app php artisan up
@@ -123,7 +123,7 @@ docker compose build app queue scheduler
 docker compose run --rm --no-deps app composer install --no-interaction --prefer-dist
 docker compose run --rm --no-deps assets npm ci
 docker compose run --rm --no-deps assets npm run build
-docker compose run --rm --no-deps app php artisan optimize:clear
+docker compose run --rm --no-deps app php artisan optimize:clear --except=cache
 docker compose up -d app
 docker compose up -d scheduler nginx phpmyadmin
 docker compose exec app php artisan up

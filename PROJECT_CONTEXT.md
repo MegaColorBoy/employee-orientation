@@ -294,24 +294,33 @@ department_representative
 
 ### Phase 13: Workspace ONE Integration
 
-- Production provider configuration
-- Claim mapping and entitlement testing
-- Logout, deployment, and rollback procedures
+- Provider-neutral readiness is implemented without introducing a Workspace ONE SDK dependency. Explicit discovery URLs, confidential and public clients, `client_secret_basic`, `client_secret_post`, `client_secret_jwt`, `none`, RS256/RS384/RS512, optional UserInfo, package-supported GET/body UserInfo behavior, and optional provider logout are configurable behind the existing `OidcClient` contract.
+- Discovery metadata must match the configured issuer and advertise Authorization Code flow, the selected client-authentication method, selected signing algorithm, optional PKCE S256 metadata, and required UserInfo endpoint. Unsafe or mismatched configurations fail closed before an authorization URL is accepted.
+- `php artisan app:check-oidc-provider` performs a non-secret discovery and authorization-capability preflight. It does not authenticate a user and does not replace browser acceptance.
+- Keycloak-style and Workspace ONE-style compatibility tests cover supported capability combinations, public PKCE clients, mismatch rejection, optional UserInfo/logout, and ID-token-only identity normalization.
+- `docs/workspace-one-staging.md` defines tenant evidence, secret handling, hybrid-mode configuration, local user preparation, browser acceptance, entitlement/session limitations, production promotion, and rollback gates.
+- The Nginx Compose health probe now keeps its IPv4 loopback target while sending the trusted `Host: localhost` header, so trusted-host enforcement and container health checks agree.
+- Separate implementation-backed operator guides now cover production configuration, troubleshooting, Plesk PHP-FPM/nginx deployment, authentication modes, OIDC provider configuration, and roles/permissions. The README indexes these guides, and the active onboarding guide now reflects operational-recipient confirmations and implemented session administration.
+- Real Workspace ONE tenant registration, claim mapping, entitlement and disabled-user denial, MFA/conditional access, session expiry, logout, client-secret rotation, signing-key rotation, and production promotion remain staging-only work and are not declared complete.
 
 The local application and standards-compliant Keycloak OIDC implementation are finished through Phase 12.
 
 ## Resume Point
 
-- Phase 12 is complete; no Git commit has been created.
+- Phase 12 is complete and Phase 13 provider-readiness preparation is implemented; no Git commit has been created.
 - Change Request 001 is implemented and its core workflows have passed user functional acceptance. The latest orientation-header visual refinements await only optional visual confirmation.
-- The next implementation phase, when explicitly requested, is Phase 13: Workspace ONE provider configuration, claims/entitlements, staged rollout, production enablement, and rollback.
-- Phase 12 OIDC is implemented. The current local runtime is in `hybrid` mode with OIDC enabled, Keycloak running, the realm imported, and a complete live authorization-code adapter check passed. The tracked `.env.example` still defaults OIDC to disabled for safe fresh setup.
+- The next acceptance step requires the real Workspace ONE staging tenant: register its client, apply exact metadata and claims, run the preflight, pre-provision controlled local users, and execute `docs/workspace-one-staging.md` before production enablement.
+- The current local runtime is in `hybrid` mode with OIDC enabled, Keycloak running, and the realm imported. The provider preflight passes. A post-change live authorization-code run completed provider authentication and reached the expected application denial because no matching synthetic users currently exist in the local application database; no development data was created solely for verification.
 - Enabled synthetic Keycloak users are `superadmin@example.test`, `programme.admin@example.test`, `representative@example.test`, and `unprovisioned@example.test`, using the local-only password documented in `docs/keycloak-development.md`; `disabled@example.test` remains intentionally disabled.
-- Optional pre-Phase-13 checks are real-browser OIDC/logout acceptance, print/responsive review, and external email-client rendering. Replace deployment ownership/escalation placeholders before any shared deployment.
+- Optional local checks are successful role routing after deliberately pre-provisioning a synthetic user, provider logout, print/responsive review, and external email-client rendering. Replace deployment ownership/escalation placeholders before any shared deployment.
+- Operator documentation is complete in `docs/configuration.md`, `docs/troubleshooting.md`, `docs/plesk-deployment.md`, `docs/authentication-modes.md`, `docs/oidc-configuration.md`, and `docs/roles-and-permissions.md`; README links them. Two independent final reviews found no remaining medium/high documentation findings.
+- Environment changes should use `php artisan config:clear`. An unqualified `optimize:clear` also flushes the database cache used for rate limits and scheduler locks; deployment documentation uses `optimize:clear --except=cache` only for deliberate bootstrap-cache cleanup. Current direct bootstrap access to `TRUSTED_PROXIES` also means `config:cache` requires that value as a real process environment variable.
+- Plesk deployment requires the document root at `public/`, Plesk-managed PHP-FPM/nginx front-controller handling, the matching explicit CLI PHP binary, shared protected `.env` and storage, a supervised database queue worker, and a monitored once-per-minute scheduler. Follow `docs/plesk-deployment.md` rather than the Docker release commands.
 - Repository-wide Pint reports only the intentionally preserved `single_line_comment_spacing` issue on `//FilamentInfoWidget::class,` in `app/Providers/Filament/AdminPanelProvider.php`.
 - Latest Phase 11 exit gate: 263 tests and 1,542 assertions, 136-file Larastan, dependency audits, frontend build, default/OIDC Compose validation, live health checks, migrations, and schedules passed.
 - Latest post-CR_001 gate: 281 tests and 1,650 assertions, 161-file Larastan, dependency audits, frontend build, Compose validation, MySQL migrations, configurable admin routes, and local SlimSelect/SweetAlert2 delivery passed. User functional acceptance of the core workflows is complete.
 - Latest Phase 12 gate: 328 tests and 1,784 assertions, 175-file Larastan, dependency audits, frontend build, default/OIDC Compose validation, OIDC route and Blade checks, live Keycloak realm/discovery/code-exchange/token/UserInfo verification, and whitespace validation passed.
+- Latest Phase 13 readiness gate: 351 tests and 1,820 assertions, 177-file Larastan, focused Pint, npm audit, production frontend build, Compose validation, live Keycloak capability preflight, live authorization-code unprovisioned-user denial, and whitespace validation passed. Repository-wide Pint retains only the known `AdminPanelProvider.php` comment issue. The current Composer advisory refresh was blocked by unavailable Packagist network access; dependencies and the lock file were unchanged.
 
 ## Reference Documents
 
@@ -319,6 +328,12 @@ The local application and standards-compliant Keycloak OIDC implementation are f
 - `phase-2-database-domain-plan.md`
 - `phase-3-local-authentication-authorization-plan.md`
 - `user-onboarding-guide.md`
+- `docs/configuration.md`
+- `docs/troubleshooting.md`
+- `docs/plesk-deployment.md`
+- `docs/authentication-modes.md`
+- `docs/oidc-configuration.md`
+- `docs/roles-and-permissions.md`
 
 ## Common Checks
 
@@ -327,6 +342,7 @@ docker compose ps
 docker compose exec app composer analyse
 docker compose exec app composer format:check
 docker compose exec app composer audit
+docker compose exec app php artisan app:check-oidc-provider
 docker compose exec app php artisan route:list --path=admin
 ```
 

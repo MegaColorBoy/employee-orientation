@@ -14,7 +14,7 @@ An unknown mode fails closed. `LOCAL_LOGIN_ROUTE_ENABLED=false` disables every c
 
 ## OIDC Access
 
-OIDC never provisions a user, role, permission, or department. Before first sign-in, an administrator must create an active local user with the exact organization email and assign the approved application role and department. First sign-in requires a verified email and binds the local user to the validated issuer and subject. Later sign-ins resolve only by issuer and subject.
+OIDC never provisions a user, role, permission, or department. Before first sign-in, an administrator must create an active local user with the canonical organization email and assign the approved application role and department. Matching trims and compares email case-insensitively. First sign-in requires a verified email and binds the local user to the validated issuer and subject. Later sign-ins resolve only by issuer and subject.
 
 Only a super administrator can reset a binding. A reset is appropriate after an approved provider identity replacement, not for routine email changes. Binding creation and reset are audited without raw identity values.
 
@@ -32,4 +32,4 @@ Every emergency credential use creates a `local_login` audit event and is rate l
 4. Change to `oidc` only after provider availability, logout, backup, monitoring, and rollback checks pass.
 5. To roll back provider login, restore `AUTH_MODE=hybrid` or `local`, clear configuration cache, and confirm approved users' local-login flags before communicating fallback access.
 
-See `docs/oidc.md` for protocol controls and `docs/keycloak-development.md` for the local provider.
+See `docs/authentication-modes.md` for the complete operator guide, `docs/oidc-configuration.md` for provider setup, `docs/oidc.md` for protocol controls, and `docs/keycloak-development.md` for the local provider.

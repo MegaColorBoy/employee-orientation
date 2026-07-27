@@ -248,7 +248,7 @@ mkdir -p storage/app/private
 tar --extract --gzip --file="$RESTORE_EXPORTS" -C storage/app/private
 docker compose up -d app
 docker compose exec app php artisan migrate:status
-docker compose exec app php artisan optimize:clear
+docker compose exec app php artisan config:clear
 docker compose up -d nginx scheduler phpmyadmin
 docker compose up -d queue
 docker compose exec app php artisan up
@@ -275,4 +275,6 @@ curl --silent --show-error --head https://orientation.example.gov/admin
 
 Confirm `APP_ENV=production`, debug is off, the URL/host/proxy values match the environment, HTTPS and secure-cookie behavior are correct, CSP/HSTS headers match the approved policy, `/admin` redirects to the approved login URL, unauthorized print/export access is denied, migrations are complete, queue totals are understood, the scheduler is active, SMTP reaches the approved provider, backups and restore drills are current, storage is writable, private exports follow the recorded backup policy, and logs contain request IDs without secrets. Run authenticated role, submission, mail, print, export, localization, and retention checks with controlled data before approval.
 
-For `hybrid` or `oidc` deployments, also verify provider discovery and signing keys from the application runtime, exact callback/post-logout registration, client authentication, first and existing binding, all role destinations, inactive/unprovisioned denial, provider and local logout, and named emergency access. Record the provider configuration owner and last client-secret/emergency-password rotation dates. Follow `docs/oidc.md` for rotation and `docs/authentication.md` for rollout or rollback.
+For `hybrid` or `oidc` deployments, also verify provider discovery and signing keys from the application runtime, exact callback/post-logout registration, client authentication, first and existing binding, all role destinations, inactive/unprovisioned denial, provider and local logout, and named emergency access. Record the provider configuration owner and last client-secret/emergency-password rotation dates. Follow `docs/oidc.md` and `docs/oidc-configuration.md` for provider operation and `docs/authentication-modes.md` for rollout or rollback.
+
+Run `php artisan app:check-oidc-provider` after every provider configuration or credential change and before browser acceptance. Workspace ONE environments must complete `docs/workspace-one-staging.md`; a successful preflight or Keycloak test is not evidence that tenant entitlements, MFA, conditional access, session expiry, or logout have passed.

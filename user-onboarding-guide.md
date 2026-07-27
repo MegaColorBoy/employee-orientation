@@ -57,15 +57,15 @@ When an administrator selects **Send invitation**, the application:
 5. Records the first invitation time in `invited_at`.
 6. Records the latest queue time in `invitation_sent_at`.
 7. Queues the user invitation after the database transaction commits.
-8. Queues a separate confirmation email to the acting administrator.
+8. Queues a separate token-free confirmation to each active configured operational recipient.
 9. Records an audit event without storing the token or setup URL.
 
-Mailpit displays two messages:
+Mailpit displays the user message and one confirmation for each active operational recipient. If no operational recipient is configured, only the user message is queued.
 
 | Recipient | Content |
 |---|---|
 | New user | Role, department, current programme details when available, setup link, login link, expiry, and administrator contact |
-| Acting administrator | Target user, role, and queue timestamp; no setup token or setup URL |
+| Operational recipient | Target user, role, and queue timestamp; no setup token or setup URL |
 
 The user follows **Set your password**, chooses a password, and is redirected to the application login. Acceptance records `invitation_accepted_at`. The setup link cannot be reused afterward.
 
@@ -79,7 +79,7 @@ Resending:
 - Updates `invitation_sent_at`.
 - Replaces the previous password-broker token.
 - Invalidates the previous setup link.
-- Queues a new user email and administrator confirmation email.
+- Queues a new user email and token-free operational-recipient confirmations.
 - Records a `user_invitation_requeued` audit event.
 
 After invitation acceptance, resend is hidden. The normal **Forgot password** flow should be used for future password recovery.
@@ -103,7 +103,7 @@ The command prompts for credentials and does not contain or display a permanent 
 3. Assign `super_admin`.
 4. Generate a temporary password.
 5. Save and send the invitation.
-6. Confirm the user email and administrator confirmation in Mailpit.
+6. Confirm the user email and configured operational-recipient confirmations in Mailpit.
 
 Expected access:
 
@@ -124,7 +124,7 @@ Safety behavior:
 3. Do not assign a department unless future requirements explicitly require one.
 4. Generate a temporary password.
 5. Save and send the invitation.
-6. Confirm both Mailpit messages.
+6. Confirm the invitation and any configured operational-recipient confirmations in Mailpit.
 7. Have the user set a password and sign in at `/admin/login`.
 
 Expected access:
@@ -132,7 +132,7 @@ Expected access:
 - Filament admin panel.
 - Department representatives.
 - Departments, durations, delivery methods, and programmes.
-- Orientation-session administration when that resource is implemented.
+- Orientation-session monitoring, detail, reopen, print, and export workflows.
 
 Restrictions:
 
@@ -149,7 +149,7 @@ Restrictions:
 4. Generate a temporary password.
 5. Keep the account active and local login enabled.
 6. Save and send the invitation.
-7. Confirm both Mailpit messages.
+7. Confirm the invitation and any configured operational-recipient confirmations in Mailpit.
 8. Have the user open the setup link and choose a password.
 9. Have the user sign in at `/login` with username or email.
 
@@ -175,7 +175,7 @@ The user table, view page, and edit page provide confirmed actions:
 
 These state fields are read-only on the edit form. Changes must use the confirmed actions so authorization and audit behavior cannot be bypassed.
 
-For OIDC onboarding, create and authorize the local account before first organization sign-in. The local email must exactly match a provider-verified email. OIDC never creates an account or imports a role or department. The first successful sign-in creates the issuer/subject binding; later email changes do not replace that stable identity. Use reset binding only after an approved identity replacement investigation.
+For OIDC onboarding, create and authorize the local account before first organization sign-in. Use the canonical provider-verified email; matching trims and compares email case-insensitively. OIDC never creates an account or imports a role or department. The first successful sign-in creates the issuer/subject binding; later email changes do not replace that stable identity. Use reset binding only after an approved identity replacement investigation.
 
 In `oidc` mode, local credential access is restricted to named super administrators with local login enabled. Programme administrators and representatives cannot use local fallback even if they retain a password.
 
@@ -184,7 +184,7 @@ In `oidc` mode, local credential access is restricted to named super administrat
 1. Open <http://localhost:8025>.
 2. Send an invitation from Filament.
 3. Confirm a user invitation appears.
-4. Confirm an administrator queue-confirmation message appears.
+4. Confirm one token-free queue-confirmation message appears for each active operational recipient.
 5. Open the user invitation and follow the setup button.
 6. Complete password setup.
 7. Confirm the user can sign in at the expected route.

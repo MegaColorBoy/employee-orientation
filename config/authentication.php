@@ -7,6 +7,7 @@ return [
         'enabled' => env('OIDC_ENABLED', false),
         'provider' => env('OIDC_PROVIDER', 'keycloak'),
         'issuer' => env('OIDC_ISSUER'),
+        'discovery_url' => env('OIDC_DISCOVERY_URL'),
         'internal_host' => env('OIDC_INTERNAL_HOST'),
         'client_id' => env('OIDC_CLIENT_ID'),
         'client_secret' => env('OIDC_CLIENT_SECRET'),
@@ -14,6 +15,9 @@ return [
         'redirect_uri' => env('OIDC_REDIRECT_URI'),
         'post_logout_redirect_uri' => env('OIDC_POST_LOGOUT_REDIRECT_URI'),
         'scopes' => env('OIDC_SCOPES', 'openid profile email'),
+        'id_token_signing_alg' => env('OIDC_ID_TOKEN_SIGNING_ALG', 'RS256'),
+        'userinfo_enabled' => env('OIDC_USERINFO_ENABLED', true),
+        'userinfo_use_body' => env('OIDC_USERINFO_USE_BODY', false),
         'claims' => [
             'subject' => env('OIDC_CLAIM_SUBJECT', 'sub'),
             'email' => env('OIDC_CLAIM_EMAIL', 'email'),

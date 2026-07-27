@@ -15,7 +15,7 @@ docker compose exec app php -r 'echo file_get_contents("http://keycloak.localhos
 
 The browser and application use `http://keycloak.localhost:8081/realms/orientation` as the same issuer. `OIDC_INTERNAL_HOST=keycloak` tells the package adapter to route that public hostname to the Compose service only for server-side HTTP connections; issuer and Host validation remain public and unchanged. Leave this override empty when the public issuer resolves normally. The application callback remains `http://localhost:8080/auth/oidc/callback`.
 
-Set `AUTH_MODE=hybrid`, `OIDC_ENABLED=true`, and the `.env.example` OIDC values, then run `docker compose exec app php artisan optimize:clear`.
+Set `AUTH_MODE=hybrid`, `OIDC_ENABLED=true`, and the `.env.example` OIDC values, then run `docker compose exec app php artisan config:clear`.
 
 ## Synthetic Identities
 
