@@ -179,7 +179,22 @@ test('Filament refuses local credentials whenever local authentication is unavai
 })->with([
     'OIDC mode' => [['authentication.mode' => 'oidc']],
     'disabled local route' => [['authentication.local_login_route_enabled' => false]],
+    'invalid mode' => [['authentication.mode' => 'invalid']],
 ]);
+
+test('OIDC-only mode permits local emergency login only for a named super administrator', function () {
+    config()->set('authentication.mode', 'oidc');
+    $superAdministrator = User::factory()->create(['password' => Hash::make('secret-password')]);
+    $superAdministrator->assignRole(UserRoleName::SuperAdmin->value);
+
+    $this->post('/login', [
+        'login' => $superAdministrator->email,
+        'password' => 'secret-password',
+    ])->assertRedirect('/admin');
+
+    $this->assertAuthenticatedAs($superAdministrator);
+    expect(Activity::query()->where('event', 'local_login')->where('causer_id', $superAdministrator->id)->count())->toBe(1);
+});
 
 test('Filament refuses ineligible users and users without panel permission', function (string $condition) {
     $user = User::factory()->create(['password' => Hash::make('secret-password')]);

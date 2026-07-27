@@ -44,7 +44,7 @@ docker compose --profile oidc up -d keycloak
 docker compose ps mysql keycloak
 ```
 
-Keycloak starts as a blank future identity provider: no realm, client, realm import, or application OIDC provider configuration is committed. The application remains in `AUTH_MODE=local` because OIDC integration is not implemented. Port `8081` is localhost-only, and this profile deliberately has no process-based Compose healthcheck; `docker compose ps` confirms container state, not HTTP readiness. Wait for <http://localhost:8081> to respond or inspect `docker compose logs keycloak` before provider setup.
+Keycloak imports the committed synthetic development realm and client. The application remains in `AUTH_MODE=local` until OIDC is explicitly configured and enabled. Port `8081` is localhost-only, and container state is not HTTP readiness. Verify discovery from both browser and PHP runtime as documented in `docs/keycloak-development.md`. Never deploy the development realm or its credentials to a shared environment.
 
 ## Release Deployment
 

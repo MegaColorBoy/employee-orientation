@@ -175,6 +175,10 @@ The user table, view page, and edit page provide confirmed actions:
 
 These state fields are read-only on the edit form. Changes must use the confirmed actions so authorization and audit behavior cannot be bypassed.
 
+For OIDC onboarding, create and authorize the local account before first organization sign-in. The local email must exactly match a provider-verified email. OIDC never creates an account or imports a role or department. The first successful sign-in creates the issuer/subject binding; later email changes do not replace that stable identity. Use reset binding only after an approved identity replacement investigation.
+
+In `oidc` mode, local credential access is restricted to named super administrators with local login enabled. Programme administrators and representatives cannot use local fallback even if they retain a password.
+
 ## 11. Mailpit Verification
 
 1. Open <http://localhost:8025>.
@@ -209,6 +213,8 @@ user_deactivated
 user_local_login_enabled
 user_local_login_disabled
 user_oidc_binding_reset
+oidc_binding_created
+oidc_login
 user_deleted
 ```
 

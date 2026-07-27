@@ -311,6 +311,10 @@
                 <h2>{{ __('auth.login.welcome') }}</h2>
                 <p class="card-subtitle">{{ __('auth.login.subtitle') }}</p>
 
+                @if (app(\App\Support\Oidc\OidcAvailability::class)->isAvailable())
+                    <p class="admin-link"><a href="{{ route('oidc.redirect') }}">{{ __('auth.login.oidc') }}</a></p>
+                @endif
+
                 <form method="POST" action="{{ route('login.store') }}">
                     @csrf
 

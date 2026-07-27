@@ -64,7 +64,7 @@ Database: orientation_app
 - Filament retains its built-in `/admin/login` page and enforces explicit panel permission.
 - The Filament prefix is configured through `ADMIN_PANEL_PATH`; an unset or empty value falls back to `/admin`.
 - Active-user checks run on protected application and Filament requests.
-- OIDC integration is deferred until Phase 12.
+- Provider-neutral OIDC is implemented and remains disabled unless `AUTH_MODE` and complete OIDC configuration explicitly enable it.
 
 ## Completed Foundation
 
@@ -272,12 +272,25 @@ department_representative
 - Phase 11 exit gate passed with 263 tests and 1,542 assertions, all policy tests, 136-file Larastan, Composer/npm audits, Composer and default/OIDC Compose validation, production frontend build, changed-file Pint, live health/redirect/Mailpit checks, migration and schedule verification, and whitespace validation clean.
 - Repository-wide Pint still reports only the intentionally preserved `single_line_comment_spacing` issue in the user-owned `AdminPanelProvider.php` comment.
 
-### Phase 12: Keycloak OIDC
+### Phase 12: Keycloak OIDC (Completed)
 
-- Authorization Code flow
-- Identity binding
-- Hybrid authentication
-- OIDC security and failure tests
+- Provider-neutral Authorization Code flow is implemented behind the application-owned `OidcClient` contract and Facile adapter, with discovery, bounded metadata/JWKS caching, RS256 validation, and optional local backchannel routing for a canonical public issuer.
+- Redirect state is one-time session data and includes cryptographically random state, nonce, and PKCE S256 verifier; malformed, missing, cancelled, and replayed callbacks fail closed before unsafe processing.
+- ID tokens require valid signature, issuer, audience, expiry, nonce, and algorithm. Multi-audience tokens require the application client as `azp`, and UserInfo must return the same subject.
+- Only typed allowlisted claims enter immutable normalized identities. Tokens, authorization codes, client secrets, and raw claims are neither persisted nor audited.
+- First login binds a pre-provisioned active authorized user by verified normalized email inside a transaction; subsequent login resolves only by issuer and subject. No account, role, permission, or department is auto-provisioned.
+- Local, hybrid, and OIDC-only modes are enforced. OIDC-only local fallback is restricted to named active super administrators with local login enabled and remains rate limited and audited.
+- Application and Filament logout responses destroy the Laravel session and use provider end-session discovery when OIDC is available, with safe local fallback.
+- Bilingual controlled OIDC failures, role destinations, audit events, existing super-admin binding reset, landing/login entry points, and representative logout are integrated.
+- The committed Keycloak realm imports the local client, PKCE policy, group mapper, and deterministic synthetic identities. Browser and container share the public `keycloak.localhost` issuer while `OIDC_INTERNAL_HOST` supplies local server-side routing.
+- Protocol tests cover signed token acceptance; invalid issuer, audience, expiry, signature, and unsigned tokens; nonce, PKCE, `azp`, UserInfo subject consistency, typed claims, binding states, replay, modes, emergency access, localization, and logout.
+- `docs/authentication.md`, `docs/oidc.md`, and `docs/keycloak-development.md` document setup, security boundaries, rollout, rollback, credential/key rotation, emergency access, and existing-volume credential drift.
+- The user approved resetting only the separate local Keycloak database after its historical partial schema blocked Liquibase. The application database was not modified. Keycloak then applied all 148 changesets and imported the committed `orientation` realm successfully.
+- The regular Compose Keycloak 26.0.8 service is running on internal and host port `8081`. Host and application discovery return the canonical `http://keycloak.localhost:8081/realms/orientation` issuer.
+- Local `.env` now enables `hybrid` mode and OIDC with the committed development client, `OIDC_INTERNAL_HOST=keycloak`, exact callback/logout URIs, typed claim mappings, and the corrected `KEYCLOAK_DB_DATABASE` variable name. No secrets were added to tracked files.
+- The running Compose provider passed authorization redirect, state, nonce, PKCE S256, synthetic-user authentication, authorization-code exchange, ID-token validation, UserInfo subject verification, verified-email normalization, and provider-aware application routing checks.
+- The MySQL root password exposed to the running container still did not authenticate the database root account; Keycloak database reset succeeded through the scoped Keycloak database user. Reconcile the root credential separately before any operation that requires database-root access.
+- Phase 12 exit gate passed with 328 tests and 1,784 assertions, 175-file Larastan, Composer/npm audits, Composer and default/OIDC Compose validation, production frontend build, OIDC route inspection, Blade compilation, live Keycloak protocol verification, and whitespace validation clean.
 
 ### Phase 13: Workspace ONE Integration
 
@@ -285,19 +298,20 @@ department_representative
 - Claim mapping and entitlement testing
 - Logout, deployment, and rollback procedures
 
-The complete local-authentication application and pre-OIDC quality, operations, and security baseline are finished through Phase 11.
+The local application and standards-compliant Keycloak OIDC implementation are finished through Phase 12.
 
 ## Resume Point
 
-- Phase 11 is complete; no Git commit has been created.
+- Phase 12 is complete; no Git commit has been created.
 - Change Request 001 is implemented and its core workflows have passed user functional acceptance. The latest orientation-header visual refinements await only optional visual confirmation.
-- The next implementation phase, when explicitly requested, is Phase 12: standards-compliant Keycloak OIDC with authorization-code flow, hardened package adapter, token validation, identity binding, local/hybrid/OIDC modes, emergency access, logout, and failure/security coverage.
-- OIDC may instead remain deferred to Phase 13; no OIDC code or dependency changes have been made.
-- Phase 13 remains Workspace ONE provider configuration, claims/entitlements, staged rollout, production enablement, and rollback.
-- Optional pre-Phase-12 checks are real-browser print/responsive review and external email-client rendering. Replace deployment ownership/escalation placeholders before any shared deployment.
+- The next implementation phase, when explicitly requested, is Phase 13: Workspace ONE provider configuration, claims/entitlements, staged rollout, production enablement, and rollback.
+- Phase 12 OIDC is implemented. The current local runtime is in `hybrid` mode with OIDC enabled, Keycloak running, the realm imported, and a complete live authorization-code adapter check passed. The tracked `.env.example` still defaults OIDC to disabled for safe fresh setup.
+- Enabled synthetic Keycloak users are `superadmin@example.test`, `programme.admin@example.test`, `representative@example.test`, and `unprovisioned@example.test`, using the local-only password documented in `docs/keycloak-development.md`; `disabled@example.test` remains intentionally disabled.
+- Optional pre-Phase-13 checks are real-browser OIDC/logout acceptance, print/responsive review, and external email-client rendering. Replace deployment ownership/escalation placeholders before any shared deployment.
 - Repository-wide Pint reports only the intentionally preserved `single_line_comment_spacing` issue on `//FilamentInfoWidget::class,` in `app/Providers/Filament/AdminPanelProvider.php`.
 - Latest Phase 11 exit gate: 263 tests and 1,542 assertions, 136-file Larastan, dependency audits, frontend build, default/OIDC Compose validation, live health checks, migrations, and schedules passed.
 - Latest post-CR_001 gate: 281 tests and 1,650 assertions, 161-file Larastan, dependency audits, frontend build, Compose validation, MySQL migrations, configurable admin routes, and local SlimSelect/SweetAlert2 delivery passed. User functional acceptance of the core workflows is complete.
+- Latest Phase 12 gate: 328 tests and 1,784 assertions, 175-file Larastan, dependency audits, frontend build, default/OIDC Compose validation, OIDC route and Blade checks, live Keycloak realm/discovery/code-exchange/token/UserInfo verification, and whitespace validation passed.
 
 ## Reference Documents
 

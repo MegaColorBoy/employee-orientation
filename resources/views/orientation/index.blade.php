@@ -90,7 +90,7 @@
                         @csrf
                         <button class="ghost-button" type="submit">{{ __('orientation.language') }}</button>
                     </form>
-                    <form method="POST" action="{{ route('logout') }}">
+                    <form method="POST" action="{{ session('authentication_method') === 'oidc' ? route('oidc.logout') : route('logout') }}">
                         @csrf
                         <button class="ghost-button" type="submit">{{ __('orientation.sign_out') }}</button>
                     </form>

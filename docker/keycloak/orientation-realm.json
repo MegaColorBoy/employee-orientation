@@ -1,0 +1,109 @@
+{
+  "realm": "orientation",
+  "enabled": true,
+  "displayName": "Employee Orientation",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "clients": [
+    {
+      "clientId": "orientation-app",
+      "name": "Employee Orientation Application",
+      "enabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "local-orientation-client-only",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "publicClient": false,
+      "redirectUris": [
+        "http://localhost:8080/auth/oidc/callback"
+      ],
+      "webOrigins": [
+        "http://localhost:8080"
+      ],
+      "attributes": {
+        "post.logout.redirect.uris": "http://localhost:8080/auth/oidc/logout/complete",
+        "pkce.code.challenge.method": "S256"
+      },
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "profile",
+        "roles",
+        "email"
+      ],
+      "optionalClientScopes": [
+        "address",
+        "phone",
+        "offline_access",
+        "microprofile-jwt"
+      ],
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "full.path": "false",
+            "userinfo.token.claim": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "groups"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "superadmin@example.test",
+      "email": "superadmin@example.test",
+      "firstName": "Synthetic",
+      "lastName": "Super Administrator",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{"type": "password", "value": "Orientation-Test-2026!", "temporary": false}]
+    },
+    {
+      "username": "programme.admin@example.test",
+      "email": "programme.admin@example.test",
+      "firstName": "Synthetic",
+      "lastName": "Programme Administrator",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{"type": "password", "value": "Orientation-Test-2026!", "temporary": false}]
+    },
+    {
+      "username": "representative@example.test",
+      "email": "representative@example.test",
+      "firstName": "Synthetic",
+      "lastName": "Representative",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{"type": "password", "value": "Orientation-Test-2026!", "temporary": false}]
+    },
+    {
+      "username": "unprovisioned@example.test",
+      "email": "unprovisioned@example.test",
+      "firstName": "Synthetic",
+      "lastName": "Unprovisioned",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{"type": "password", "value": "Orientation-Test-2026!", "temporary": false}]
+    },
+    {
+      "username": "disabled@example.test",
+      "email": "disabled@example.test",
+      "firstName": "Synthetic",
+      "lastName": "Disabled",
+      "enabled": false,
+      "emailVerified": true,
+      "credentials": [{"type": "password", "value": "Orientation-Test-2026!", "temporary": false}]
+    }
+  ]
+}

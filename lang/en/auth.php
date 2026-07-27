@@ -28,6 +28,12 @@ return [
         'submit' => 'Sign in',
         'administrator_prompt' => 'Programme administrator?',
         'administrator_link' => 'Use the admin sign-in',
+        'oidc' => 'Sign in with organization account',
+    ],
+    'oidc' => [
+        'error_title' => 'Sign-in could not be completed',
+        'error_subtitle' => 'Your organization sign-in was not accepted.',
+        'return_home' => 'Return to the home page',
     ],
     'forgot' => [
         'title' => 'Reset your password',
@@ -51,6 +57,13 @@ return [
         'unauthenticated' => 'Unauthenticated.',
         'session_unavailable' => 'Your session is no longer available. Please sign in again.',
         'invalid_invitation' => 'This password setup link is invalid or has expired.',
+        'oidc_access_denied' => 'Your account is not authorized to access this application.',
+        'oidc_verified_email_required' => 'A verified organization email address is required for first sign-in.',
+        'oidc_already_bound' => 'This organization identity cannot be linked to the account.',
+        'oidc_inactive_account' => 'Your application account is inactive.',
+        'oidc_invalid_response' => 'The organization sign-in response is invalid or has expired. Please try again.',
+        'oidc_cancelled' => 'Organization sign-in was cancelled.',
+        'oidc_validation_failed' => 'Organization sign-in could not be validated. Please try again or contact support.',
     ],
     'status' => [
         'reset_link_sent' => 'If an eligible account exists for that email address, a password reset link has been sent.',

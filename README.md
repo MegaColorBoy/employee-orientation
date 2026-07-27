@@ -63,9 +63,7 @@ docker compose exec app php artisan optimize:clear
 docker compose --profile oidc up -d keycloak
 ```
 
-The optional OIDC profile has a database ready on every fresh MySQL volume, but application OIDC integration is not implemented yet. Starting Keycloak does not change `AUTH_MODE=local`.
-
-Keycloak starts blank: this repository intentionally supplies no realm, client, or application provider configuration until the future OIDC phase. Port `8081` is bound only to localhost, and Compose container state indicates startup rather than Keycloak HTTP readiness; wait for the login page at <http://localhost:8081> or inspect `docker compose logs keycloak` before using it.
+The optional profile imports the synthetic `orientation` development realm and client. Starting Keycloak does not change `AUTH_MODE=local`; enable the application flow explicitly with `AUTH_MODE=hybrid` or `oidc`, `OIDC_ENABLED=true`, and the provider values in `.env.example`. Port `8081` remains localhost-only. See [`docs/keycloak-development.md`](docs/keycloak-development.md) and [`docs/oidc.md`](docs/oidc.md).
 
 The committed Vite/Tailwind pipeline is still installed and built by `npm ci` and `npm run build`. Some current custom pages render styles inline, but the build remains a release validation for the committed frontend entry points rather than an assertion that every page consumes the generated bundle.
 

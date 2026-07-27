@@ -3,6 +3,8 @@
 namespace App\Filament\Admin\Pages\Auth;
 
 use App\Enums\AuthenticationMethod;
+use App\Enums\AuthenticationMode;
+use App\Enums\UserRoleName;
 use App\Models\User;
 use App\Support\LocalAuthentication;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse;
@@ -73,6 +75,10 @@ class Login extends BaseLogin
                         ->orWhereRaw('LOWER(username) = ?', [$login]);
                 })->where('is_active', true)
                     ->where('local_login_enabled', true);
+
+                if (AuthenticationMode::tryFrom((string) config('authentication.mode')) === AuthenticationMode::Oidc) {
+                    $query->whereHas('roles', fn (Builder $roleQuery) => $roleQuery->where('name', UserRoleName::SuperAdmin->value));
+                }
             },
             'password' => $data['password'],
         ];

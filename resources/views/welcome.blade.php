@@ -82,13 +82,13 @@
                 <article class="workspace">
                     <h3 class="workspace-label">{{ __('landing.representative.title') }}</h3>
                     <p>{{ __('landing.representative.description') }}</p>
-                    <a class="access-link" href="{{ route('login') }}">{{ __('landing.representative.action') }}</a>
+                    <a class="access-link" href="{{ app(\App\Support\Oidc\OidcAvailability::class)->isAvailable() ? route('oidc.redirect') : route('login') }}">{{ __('landing.representative.action') }}</a>
                 </article>
 
                 <article class="workspace admin">
                     <h3 class="workspace-label">{{ __('landing.administrator.title') }}</h3>
                     <p>{{ __('landing.administrator.description') }}</p>
-                    <a class="access-link" href="{{ route('filament.admin.auth.login') }}">{{ __('landing.administrator.action') }}</a>
+                    <a class="access-link" href="{{ app(\App\Support\Oidc\OidcAvailability::class)->isAvailable() ? route('oidc.redirect') : route('filament.admin.auth.login') }}">{{ __('landing.administrator.action') }}</a>
                 </article>
             </div>
         </section>
